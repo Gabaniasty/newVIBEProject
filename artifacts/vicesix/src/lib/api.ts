@@ -99,6 +99,16 @@ export type ThreadSummary = {
   userVote: 1 | -1 | null;
 };
 
+export type CrewThreadSummary = {
+  id: string;
+  title: string;
+  category: string;
+  score: number;
+  commentCount: number;
+  createdAt: string;
+  authorUsername: string | null;
+};
+
 export type CommentWithReplies = {
   id: string;
   threadId: string;
@@ -188,7 +198,7 @@ export const api = {
     }),
 
   getCrew: (id: string) =>
-    apiFetch<{ crew: Crew; members: CrewMember[]; threads: ThreadSummary[]; isMember: boolean }>(
+    apiFetch<{ crew: Crew; members: CrewMember[]; threads: CrewThreadSummary[]; isMember: boolean }>(
       `/crews/${id}`,
     ),
 
