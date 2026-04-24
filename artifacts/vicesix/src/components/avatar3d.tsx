@@ -1,11 +1,9 @@
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
   OrbitControls,
   ContactShadows,
   useGLTF,
-  Center,
-  Bounds,
 } from "@react-three/drei";
 import * as THREE from "three";
 
@@ -22,34 +20,52 @@ function detectWebGL(): boolean {
   }
 }
 
-function Model({ accent }: { accent: string }) {
-  const group = useRef<THREE.Group>(null!);
+const TARGET_HEIGHT = 2.4; // world units the model should occupy
+
+function Model() {
+  const rotator = useRef<THREE.Group>(null!);
   const { scene } = useGLTF(MODEL_URL);
 
-  useEffect(() => {
-    scene.traverse((obj) => {
+  // Clone, normalize size & center on origin once
+  const normalized = useMemo(() => {
+    const root = scene.clone(true);
+
+    // Cast shadows on all meshes
+    root.traverse((obj) => {
       const m = obj as THREE.Mesh;
       if (m.isMesh) {
         m.castShadow = true;
         m.receiveShadow = true;
+        // disable frustum culling so the rotating bounding sphere stays correct
+        m.frustumCulled = false;
       }
     });
+
+    // Compute bounding box and uniform-scale to TARGET_HEIGHT, center on origin
+    const box = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const scale = TARGET_HEIGHT / Math.max(size.y, 0.0001);
+
+    // Wrap in a group: translate so feet are at y=0, then scale uniformly
+    const wrapper = new THREE.Group();
+    root.position.set(-center.x, -box.min.y, -center.z);
+    wrapper.add(root);
+    wrapper.scale.setScalar(scale);
+
+    return wrapper;
   }, [scene]);
 
   useFrame((_, dt) => {
-    if (group.current) group.current.rotation.y += dt * 0.35;
+    if (rotator.current) rotator.current.rotation.y += dt * 0.4;
   });
 
   return (
-    <group ref={group}>
-      {/* Subtle accent rim glow plane behind */}
-      <mesh position={[0, 0, -2]}>
-        <planeGeometry args={[6, 6]} />
-        <meshBasicMaterial color={accent} transparent opacity={0.0} />
-      </mesh>
-      <Center>
-        <primitive object={scene} />
-      </Center>
+    <group ref={rotator} position={[0, -TARGET_HEIGHT / 2, 0]}>
+      <primitive object={normalized} />
     </group>
   );
 }
@@ -74,8 +90,8 @@ export default function Avatar3D({ accent }: { accent: string }) {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 0.4, 4.5], fov: 35 }}
-      gl={{ antialias: true, alpha: true, premultipliedAlpha: false }}
+      camera={{ position: [0, 0.2, 4.6], fov: 32 }}
+      gl={{ antialias: true, alpha: true, premultipliedAlpha: false, logarithmicDepthBuffer: true }}
       onCreated={({ gl, scene }) => {
         scene.background = null;
         gl.setClearColor(0x000000, 0);
@@ -89,19 +105,18 @@ export default function Avatar3D({ accent }: { accent: string }) {
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
+        shadow-bias={-0.0005}
       />
       <pointLight position={[-3, 2, -2]} intensity={1.6} color={accent} />
       <pointLight position={[3, -1, -3]} intensity={0.7} color="#ff5a28" />
 
       <Suspense fallback={null}>
-        <Bounds fit clip observe margin={1.15}>
-          <Model accent={accent} />
-        </Bounds>
-        <ContactShadows position={[0, -1.1, 0]} opacity={0.55} scale={6} blur={2.6} far={3} />
+        <Model />
+        <ContactShadows position={[0, -TARGET_HEIGHT / 2 - 0.01, 0]} opacity={0.55} scale={6} blur={2.6} far={3} />
       </Suspense>
 
       <OrbitControls
-        makeDefault
+        target={[0, 0, 0]}
         enablePan={false}
         enableZoom={false}
         minPolarAngle={Math.PI / 2.6}
