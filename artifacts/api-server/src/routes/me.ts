@@ -41,6 +41,8 @@ router.patch("/me/character", requireAuth, async (req, res) => {
       username: usersTable.username,
       gender: usersTable.gender,
       neonColor: usersTable.neonColor,
+      xp: usersTable.xp,
+      level: usersTable.level,
       createdAt: usersTable.createdAt,
     });
 

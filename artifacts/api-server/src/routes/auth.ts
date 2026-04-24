@@ -62,6 +62,8 @@ router.post("/auth/signup", async (req, res) => {
       username: usersTable.username,
       gender: usersTable.gender,
       neonColor: usersTable.neonColor,
+      xp: usersTable.xp,
+      level: usersTable.level,
       createdAt: usersTable.createdAt,
     });
 
@@ -106,7 +108,17 @@ router.post("/auth/login", async (req, res) => {
   setSessionCookie(res, token);
 
   const { passwordHash: _ph, ...user } = row;
-  res.json({ user });
+  res.json({
+    user: {
+      id: user.id,
+      username: user.username,
+      gender: user.gender,
+      neonColor: user.neonColor,
+      xp: user.xp,
+      level: user.level,
+      createdAt: user.createdAt,
+    },
+  });
 });
 
 router.post("/auth/logout", async (req, res) => {

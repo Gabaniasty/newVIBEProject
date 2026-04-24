@@ -3,6 +3,8 @@ export type PublicUser = {
   username: string;
   gender: "male" | "female";
   neonColor: string;
+  xp: number;
+  level: number;
   createdAt: string;
 };
 

@@ -9,6 +9,7 @@ export default function SignupPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [gender, setGender] = useState<"male" | "female">("male");
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: api.signup,
@@ -26,7 +27,7 @@ export default function SignupPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirm) return;
-    mutate({ username: username.trim(), password });
+    mutate({ username: username.trim(), password, gender });
   };
 
   return (
@@ -55,6 +56,37 @@ export default function SignupPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
+              CHARACTER
+            </label>
+            <div className="flex gap-2">
+              {(["male", "female"] as const).map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGender(g)}
+                  className="flex-1 py-2.5 rounded-md text-[12px] tracking-[0.14em] font-bold uppercase transition border"
+                  style={
+                    gender === g
+                      ? {
+                          background: "linear-gradient(90deg,#ff2fa6,#ff7a3d)",
+                          borderColor: "transparent",
+                          color: "white",
+                        }
+                      : {
+                          background: "rgba(255,255,255,0.04)",
+                          borderColor: "rgba(255,255,255,0.1)",
+                          color: "rgba(255,255,255,0.5)",
+                        }
+                  }
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div>
             <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
               USERNAME

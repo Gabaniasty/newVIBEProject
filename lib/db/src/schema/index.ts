@@ -1,4 +1,4 @@
-import { pgTable, text, uuid, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, uuid, timestamp, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 
 export const usersTable = pgTable("users", {
@@ -7,6 +7,8 @@ export const usersTable = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   gender: text("gender").notNull().default("male"),
   neonColor: text("neon_color").notNull().default("#ff2fa6"),
+  xp: integer("xp").notNull().default(0),
+  level: integer("level").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
