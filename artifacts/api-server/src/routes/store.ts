@@ -80,6 +80,17 @@ router.post("/store/purchase/:itemId", requireAuth, async (req, res) => {
         throw Object.assign(new Error("Insufficient Vice Coins"), { status: 402 });
       }
 
+      if (item.type !== "boost") {
+        const [existingInTx] = await tx
+          .select({ id: purchasesTable.id })
+          .from(purchasesTable)
+          .where(and(eq(purchasesTable.userId, userId), eq(purchasesTable.itemId, itemId)))
+          .limit(1);
+        if (existingInTx) {
+          throw Object.assign(new Error("Already owned"), { status: 409 });
+        }
+      }
+
       await tx.insert(coinTransactionsTable).values({
         userId,
         amount: -item.cost,
@@ -91,7 +102,9 @@ router.post("/store/purchase/:itemId", requireAuth, async (req, res) => {
       if (item.type === "boost" && meta.boostType) {
         const durationHours = Number(meta.durationHours ?? 24);
         const expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000);
-        await tx.insert(boostsTable).values({ userId, type: meta.boostType, multiplier: 1.0, expiresAt });
+        const boostMeta = BOOST_TYPES[meta.boostType as BoostType];
+        const actualMultiplier = boostMeta?.multiplier ?? 1.0;
+        await tx.insert(boostsTable).values({ userId, type: meta.boostType, multiplier: actualMultiplier, expiresAt });
       }
 
       if (item.type === "cosmetic" && meta.neonColor) {
@@ -114,8 +127,8 @@ router.post("/store/purchase/:itemId", requireAuth, async (req, res) => {
     });
   } catch (err: unknown) {
     const e = err as { status?: number; message?: string };
-    if (e.status === 402) {
-      res.status(402).json({ error: e.message ?? "Insufficient Vice Coins" });
+    if (e.status === 402 || e.status === 409) {
+      res.status(e.status).json({ error: e.message });
       return;
     }
     throw err;
