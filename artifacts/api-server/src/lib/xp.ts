@@ -110,7 +110,7 @@ async function getRecentThreadCount(userId: string): Promise<number> {
   return row?.cnt ?? 0;
 }
 
-type EventType = "thread" | "comment" | "vote" | "login";
+type EventType = "thread" | "comment" | "vote" | "login" | "mission";
 
 type ComputeContext = {
   eventType: EventType;
@@ -274,8 +274,8 @@ async function incrementMissionProgress(
   }
 }
 
-async function getActiveEventMultiplier(userId: string, eventType: EventType): Promise<{ multiplier: number; eventId: string | null }> {
-  if (eventType !== "thread" && eventType !== "comment") return { multiplier: 1.0, eventId: null };
+async function getActiveEventMultiplier(userId: string, eventType: EventType): Promise<{ multiplier: number; eventIds: string[] }> {
+  if (eventType !== "thread" && eventType !== "comment") return { multiplier: 1.0, eventIds: [] };
   const now = new Date();
   const activeEvents = await db
     .select()
@@ -288,14 +288,12 @@ async function getActiveEventMultiplier(userId: string, eventType: EventType): P
       ),
     );
   let best = 1.0;
-  let bestId: string | null = null;
+  const eventIds: string[] = [];
   for (const ev of activeEvents) {
-    if (ev.xpMultiplier > best) {
-      best = ev.xpMultiplier;
-      bestId = ev.id;
-    }
+    eventIds.push(ev.id);
+    if (ev.xpMultiplier > best) best = ev.xpMultiplier;
   }
-  return { multiplier: best, eventId: bestId };
+  return { multiplier: best, eventIds };
 }
 
 export async function awardXp(opts: {
@@ -305,8 +303,9 @@ export async function awardXp(opts: {
   targetId?: string;
   gender: string;
   threadScore?: number;
+  skipCoins?: boolean;
 }): Promise<void> {
-  const { userId, baseAmount, eventType, targetId, gender, threadScore } = opts;
+  const { userId, baseAmount, eventType, targetId, gender, threadScore, skipCoins } = opts;
 
   const currentMonday = getMondayDate();
 
@@ -340,15 +339,15 @@ export async function awardXp(opts: {
   });
   amount = Math.round(amount * mult);
 
-  const { multiplier: eventMult, eventId } = await getActiveEventMultiplier(userId, eventType);
+  const { multiplier: eventMult, eventIds } = await getActiveEventMultiplier(userId, eventType);
   if (eventMult > 1.0) {
     amount = Math.round(amount * eventMult);
-    if (eventId) {
-      await db
-        .insert(eventParticipantsTable)
-        .values({ userId, eventId })
-        .onConflictDoNothing();
-    }
+  }
+  for (const eventId of eventIds) {
+    await db
+      .insert(eventParticipantsTable)
+      .values({ userId, eventId })
+      .onConflictDoNothing();
   }
 
   await db.insert(xpEventsTable).values({ userId, type: eventType, targetId, amount });
@@ -416,12 +415,14 @@ export async function awardXp(opts: {
   await awardCrewXp(userId, amount);
   await incrementMissionProgress(userId, eventType, newWeeklyXp, threadScore);
 
-  const coinReason =
-    eventType === "thread" ? "post" as const :
-    eventType === "comment" ? "comment" as const :
-    eventType === "vote" ? "upvote_received" as const :
-    "daily_login" as const;
-  await awardCoins(userId, coinReason);
+  if (!skipCoins && eventType !== "mission") {
+    const coinReason =
+      eventType === "thread" ? "post" as const :
+      eventType === "comment" ? "comment" as const :
+      eventType === "vote" ? "upvote_received" as const :
+      "daily_login" as const;
+    await awardCoins(userId, coinReason);
+  }
 }
 
 export async function resetWeeklyXpForAllUsers(): Promise<void> {

@@ -34,4 +34,3 @@ externalPort = 3000
 [userenv]
 
 [userenv.shared]
-GITHUB_PAT = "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"

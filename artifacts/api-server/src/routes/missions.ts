@@ -155,8 +155,9 @@ router.post("/me/missions/:id/claim", requireAuth, async (req, res) => {
   await awardXp({
     userId,
     baseAmount: mission.xpReward,
-    eventType: "login",
+    eventType: "mission",
     gender: user.gender,
+    skipCoins: true,
   });
 
   const coinReward = mission.type === "weekly" ? 50 : 15;

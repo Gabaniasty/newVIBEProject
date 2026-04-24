@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, eventsTable, eventParticipantsTable, usersTable } from "@workspace/db";
-import { eq, and, lte, gte, or } from "drizzle-orm";
+import { eq, and, lte, gte, lt } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardCoins } from "../lib/coins.js";
 
@@ -127,6 +127,36 @@ export async function distributeEventRewards(eventId: string): Promise<void> {
 
   for (const { userId } of participants) {
     await awardCoins(userId, "event_reward", event.coinReward);
+  }
+}
+
+export async function distributeEndedEvents(): Promise<void> {
+  const now = new Date();
+  const endedEvents = await db
+    .select()
+    .from(eventsTable)
+    .where(
+      and(
+        eq(eventsTable.active, true),
+        lt(eventsTable.endsAt, now),
+      ),
+    );
+
+  for (const event of endedEvents) {
+    if (event.coinReward > 0) {
+      const participants = await db
+        .select({ userId: eventParticipantsTable.userId })
+        .from(eventParticipantsTable)
+        .where(eq(eventParticipantsTable.eventId, event.id));
+
+      for (const { userId } of participants) {
+        await awardCoins(userId, "event_reward", event.coinReward);
+      }
+    }
+    await db
+      .update(eventsTable)
+      .set({ active: false })
+      .where(eq(eventsTable.id, event.id));
   }
 }
 

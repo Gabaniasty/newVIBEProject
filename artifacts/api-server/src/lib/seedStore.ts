@@ -1,4 +1,5 @@
 import { db, storeItemsTable, eventsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
 const STORE_ITEMS = [
   {
@@ -127,18 +128,26 @@ const EVENTS = [
 
 export async function seedStore(): Promise<void> {
   for (const item of STORE_ITEMS) {
-    await db
-      .insert(storeItemsTable)
-      .values(item)
-      .onConflictDoNothing();
+    const [existing] = await db
+      .select({ id: storeItemsTable.id })
+      .from(storeItemsTable)
+      .where(eq(storeItemsTable.name, item.name))
+      .limit(1);
+    if (!existing) {
+      await db.insert(storeItemsTable).values(item);
+    }
   }
 }
 
 export async function seedEvents(): Promise<void> {
   for (const event of EVENTS) {
-    await db
-      .insert(eventsTable)
-      .values(event)
-      .onConflictDoNothing();
+    const [existing] = await db
+      .select({ id: eventsTable.id })
+      .from(eventsTable)
+      .where(eq(eventsTable.title, event.title))
+      .limit(1);
+    if (!existing) {
+      await db.insert(eventsTable).values(event);
+    }
   }
 }

@@ -382,9 +382,21 @@ export default function AvatarPage() {
               style={{ width: `${xpPct}%` }}
             />
           </div>
-          <p className="text-[10px] text-white/30 text-right mb-5 tabular-nums">
+          <p className="text-[10px] text-white/30 text-right mb-3 tabular-nums">
             {totalXp.toLocaleString()} total XP
           </p>
+
+          {liveUser && (
+            <div className="flex items-center justify-between rounded-md bg-white/4 border border-white/6 px-3 py-2 mb-4">
+              <span className="text-[10px] tracking-[0.18em] text-white/40">VICE COINS</span>
+              <span
+                className="text-[14px] font-bold tabular-nums"
+                style={{ color: accentColor }}
+              >
+                {(liveUser.coinBalance ?? 0).toLocaleString()} VC
+              </span>
+            </div>
+          )}
 
           {liveUser && (
             <div className="grid grid-cols-3 gap-2 mb-5">

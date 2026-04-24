@@ -3,6 +3,7 @@ import { logger } from "./lib/logger";
 import { seedMissions } from "./lib/seedMissions.js";
 import { seedStore, seedEvents } from "./lib/seedStore.js";
 import { resetWeeklyXpForAllUsers } from "./lib/xp.js";
+import { distributeEndedEvents } from "./routes/events.js";
 
 const rawPort = process.env["PORT"];
 
@@ -25,6 +26,12 @@ resetWeeklyXpForAllUsers().catch((err) => logger.error({ err }, "Failed to reset
 
 setInterval(
   () => resetWeeklyXpForAllUsers().catch((err) => logger.error({ err }, "Weekly XP reset interval failed")),
+  60 * 60 * 1000,
+);
+
+distributeEndedEvents().catch((err) => logger.error({ err }, "Failed to distribute event rewards on startup"));
+setInterval(
+  () => distributeEndedEvents().catch((err) => logger.error({ err }, "Event reward distribution failed")),
   60 * 60 * 1000,
 );
 
