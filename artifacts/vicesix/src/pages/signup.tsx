@@ -31,16 +31,34 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center p-4">
-      <div
-        className="w-full max-w-[400px] rounded-2xl border border-white/8 p-8"
-        style={{
-          background: "linear-gradient(180deg,rgba(15,15,22,.9),rgba(8,8,14,.95))",
-          backdropFilter: "blur(14px)",
-        }}
-      >
-        <div className="mb-8 text-center">
-          <span className="font-extrabold tracking-tight text-2xl text-white">
+    <div className="min-h-screen flex overflow-hidden bg-[#08080d]">
+      <div className="hidden lg:block lg:flex-1 relative overflow-hidden">
+        <img
+          src="/hero.jpg"
+          alt="VICE SIX Forums"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg,transparent 55%,rgba(8,8,13,0.95) 88%,rgba(8,8,13,1) 100%), linear-gradient(180deg,transparent 30%,rgba(0,0,0,0.35) 100%)",
+          }}
+        />
+      </div>
+
+      <div className="relative w-full lg:w-[440px] flex-shrink-0 flex flex-col justify-center px-10 py-12">
+        <div className="lg:hidden absolute inset-0 -z-10">
+          <img
+            src="/hero.jpg"
+            alt=""
+            className="w-full h-full object-cover object-center opacity-20"
+          />
+          <div className="absolute inset-0 bg-[#08080d]/80" />
+        </div>
+
+        <div className="mb-8">
+          <span className="font-extrabold tracking-tight text-[32px] text-white leading-none">
             VICE
             <span
               style={{
@@ -52,12 +70,14 @@ export default function SignupPage() {
               SIX
             </span>
           </span>
-          <p className="mt-2 text-[13px] text-white/50">Create your account</p>
+          <p className="mt-3 text-[14px] text-white/45 leading-relaxed">
+            Join the community. Create your account.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
               CHARACTER
             </label>
             <div className="flex gap-2">
@@ -66,7 +86,7 @@ export default function SignupPage() {
                   key={g}
                   type="button"
                   onClick={() => setGender(g)}
-                  className="flex-1 py-2.5 rounded-md text-[12px] tracking-[0.14em] font-bold uppercase transition border"
+                  className="flex-1 py-2.5 rounded-lg text-[12px] tracking-[0.14em] font-bold uppercase transition border"
                   style={
                     gender === g
                       ? {
@@ -88,7 +108,7 @@ export default function SignupPage() {
           </div>
 
           <div>
-            <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
               USERNAME
             </label>
             <input
@@ -100,14 +120,14 @@ export default function SignupPage() {
               minLength={3}
               maxLength={32}
               pattern="[a-zA-Z0-9_]+"
-              className="w-full bg-white/5 border border-white/10 rounded-md px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/30 transition"
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[14px] text-white placeholder-white/25 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/25 transition"
               placeholder="your_handle"
             />
-            <p className="mt-1 text-[11px] text-white/30">Letters, numbers and underscores only</p>
+            <p className="mt-1 text-[11px] text-white/25">Letters, numbers and underscores only</p>
           </div>
 
           <div>
-            <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
               PASSWORD
             </label>
             <input
@@ -117,13 +137,13 @@ export default function SignupPage() {
               autoComplete="new-password"
               required
               minLength={6}
-              className="w-full bg-white/5 border border-white/10 rounded-md px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/30 transition"
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[14px] text-white placeholder-white/25 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/25 transition"
               placeholder="Min 6 characters"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
               CONFIRM PASSWORD
             </label>
             <input
@@ -132,7 +152,7 @@ export default function SignupPage() {
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"
               required
-              className="w-full bg-white/5 border border-white/10 rounded-md px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/30 transition"
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[14px] text-white placeholder-white/25 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/25 transition"
               placeholder="••••••••"
             />
             {confirm && password !== confirm && (
@@ -141,7 +161,7 @@ export default function SignupPage() {
           </div>
 
           {errMsg && (
-            <p className="text-[12px] text-red-400 bg-red-500/10 rounded px-3 py-2">
+            <p className="text-[12px] text-red-400 bg-red-500/10 rounded-lg px-3 py-2">
               {errMsg}
             </p>
           )}
@@ -149,7 +169,7 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={isPending || (!!confirm && password !== confirm)}
-            className="w-full py-3 rounded-md text-white text-[13px] tracking-[0.18em] font-bold uppercase disabled:opacity-50 transition"
+            className="w-full py-3.5 rounded-lg text-white text-[13px] tracking-[0.18em] font-bold uppercase disabled:opacity-50 transition"
             style={{
               background: "linear-gradient(90deg,#ff2fa6,#ff7a3d)",
               boxShadow: "0 8px 30px rgba(255,47,166,0.35)",
@@ -159,12 +179,12 @@ export default function SignupPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-[12px] text-white/40">
+        <p className="mt-6 text-[12px] text-white/35">
           Already have an account?{" "}
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className="text-[#ff2fa6] hover:underline"
+            className="text-[#ff2fa6] hover:underline font-semibold"
           >
             Sign in
           </button>

@@ -23,16 +23,34 @@ export default function LoginPage() {
       : error?.message;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center p-4">
-      <div
-        className="w-full max-w-[400px] rounded-2xl border border-white/8 p-8"
-        style={{
-          background: "linear-gradient(180deg,rgba(15,15,22,.9),rgba(8,8,14,.95))",
-          backdropFilter: "blur(14px)",
-        }}
-      >
-        <div className="mb-8 text-center">
-          <span className="font-extrabold tracking-tight text-2xl text-white">
+    <div className="min-h-screen flex overflow-hidden bg-[#08080d]">
+      <div className="hidden lg:block lg:flex-1 relative overflow-hidden">
+        <img
+          src="/hero.jpg"
+          alt="VICE SIX Forums"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg,transparent 55%,rgba(8,8,13,0.95) 88%,rgba(8,8,13,1) 100%), linear-gradient(180deg,transparent 30%,rgba(0,0,0,0.35) 100%)",
+          }}
+        />
+      </div>
+
+      <div className="relative w-full lg:w-[440px] flex-shrink-0 flex flex-col justify-center px-10 py-12">
+        <div className="lg:hidden absolute inset-0 -z-10">
+          <img
+            src="/hero.jpg"
+            alt=""
+            className="w-full h-full object-cover object-center opacity-20"
+          />
+          <div className="absolute inset-0 bg-[#08080d]/80" />
+        </div>
+
+        <div className="mb-10">
+          <span className="font-extrabold tracking-tight text-[32px] text-white leading-none">
             VICE
             <span
               style={{
@@ -44,7 +62,9 @@ export default function LoginPage() {
               SIX
             </span>
           </span>
-          <p className="mt-2 text-[13px] text-white/50">Sign in to your account</p>
+          <p className="mt-3 text-[14px] text-white/45 leading-relaxed">
+            Welcome back. Sign in to access the forums.
+          </p>
         </div>
 
         <form
@@ -52,10 +72,10 @@ export default function LoginPage() {
             e.preventDefault();
             mutate({ username: username.trim(), password });
           }}
-          className="space-y-4"
+          className="space-y-5"
         >
           <div>
-            <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
               USERNAME
             </label>
             <input
@@ -64,13 +84,13 @@ export default function LoginPage() {
               onChange={(e) => setUsername(e.target.value)}
               autoComplete="username"
               required
-              className="w-full bg-white/5 border border-white/10 rounded-md px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/30 transition"
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[14px] text-white placeholder-white/25 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/25 transition"
               placeholder="your_handle"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] tracking-[0.18em] text-white/55 font-semibold mb-2">
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
               PASSWORD
             </label>
             <input
@@ -79,13 +99,13 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
-              className="w-full bg-white/5 border border-white/10 rounded-md px-4 py-2.5 text-[14px] text-white placeholder-white/30 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/30 transition"
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[14px] text-white placeholder-white/25 focus:outline-none focus:border-[#ff2fa6]/60 focus:ring-1 focus:ring-[#ff2fa6]/25 transition"
               placeholder="••••••••"
             />
           </div>
 
           {errMsg && (
-            <p className="text-[12px] text-red-400 bg-red-500/10 rounded px-3 py-2">
+            <p className="text-[12px] text-red-400 bg-red-500/10 rounded-lg px-3 py-2">
               {errMsg}
             </p>
           )}
@@ -93,7 +113,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full py-3 rounded-md text-white text-[13px] tracking-[0.18em] font-bold uppercase disabled:opacity-50 transition"
+            className="w-full py-3.5 rounded-lg text-white text-[13px] tracking-[0.18em] font-bold uppercase disabled:opacity-50 transition"
             style={{
               background: "linear-gradient(90deg,#ff2fa6,#ff7a3d)",
               boxShadow: "0 8px 30px rgba(255,47,166,0.35)",
@@ -103,12 +123,12 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-[12px] text-white/40">
+        <p className="mt-8 text-[12px] text-white/35">
           No account?{" "}
           <button
             type="button"
             onClick={() => navigate("/signup")}
-            className="text-[#ff2fa6] hover:underline"
+            className="text-[#ff2fa6] hover:underline font-semibold"
           >
             Create one
           </button>
