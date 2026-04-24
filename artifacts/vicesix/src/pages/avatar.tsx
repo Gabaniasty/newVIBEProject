@@ -25,6 +25,9 @@ import {
   AccHat,
   AccWatch,
   AccBackpack,
+  BodyGroup,
+  OutfitGroup,
+  AccessoryGroup,
 } from "@/components/option-art";
 
 type Option = {
@@ -99,9 +102,8 @@ function AvatarStage({
   accessoryId: string;
   accent: string;
 }) {
-  const Body = BODY_ART[bodyId];
-  const Outfit = OUTFIT_ART[outfitId];
-  const Accessory = ACC_ART[accessoryId];
+  // Backpack renders behind body; all others render on top.
+  const accessoryBehind = accessoryId === "a5";
 
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center pl-[420px] pr-[340px] pointer-events-none">
@@ -116,47 +118,29 @@ function AvatarStage({
           style={{ background: `radial-gradient(closest-side, ${accent}66, transparent)` }}
         />
 
-        {/* Composite character */}
-        <div className="relative" style={{ color: "#fff" }}>
-          {/* Body silhouette */}
-          <div
-            className="relative"
-            style={{ filter: `drop-shadow(0 0 18px ${accent}aa)` }}
-          >
-            <Body className="w-[420px] h-[420px]" />
-          </div>
-
-          {/* Outfit overlaid on torso */}
-          <div
-            className="absolute"
-            style={{
-              left: "50%",
-              top: "32%",
-              transform: "translate(-50%, 0)",
-              width: "200px",
-              height: "200px",
-              color: accent,
-              filter: `drop-shadow(0 0 14px ${accent}cc)`,
-            }}
-          >
-            <Outfit className="w-full h-full" />
-          </div>
-
-          {/* Accessory positioned per type */}
-          <div
-            className="absolute"
-            style={{
-              ...accessoryPlacement(accessoryId),
-              color: "#fff",
-              filter: `drop-shadow(0 0 10px ${accent}cc)`,
-            }}
-          >
-            <Accessory className="w-full h-full" />
-          </div>
-        </div>
+        {/* One shared SVG so everything aligns to the same skeleton */}
+        <svg
+          viewBox="0 0 64 64"
+          width={460}
+          height={460}
+          className="relative"
+          style={{
+            color: "#fff",
+            filter: `drop-shadow(0 0 18px ${accent}99)`,
+          }}
+        >
+          {accessoryBehind && (
+            <AccessoryGroup id={accessoryId} accent={accent} bodyId={bodyId} />
+          )}
+          <BodyGroup id={bodyId} />
+          <OutfitGroup id={outfitId} accent={accent} bodyId={bodyId} />
+          {!accessoryBehind && (
+            <AccessoryGroup id={accessoryId} accent={accent} bodyId={bodyId} />
+          )}
+        </svg>
 
         {/* Caption */}
-        <div className="mt-10 text-center pointer-events-auto">
+        <div className="mt-6 text-center pointer-events-auto">
           <div className="text-[10px] tracking-[0.3em] text-white/45 mb-1.5">
             CURRENT BUILD
           </div>
@@ -169,23 +153,6 @@ function AvatarStage({
       </div>
     </div>
   );
-}
-
-function accessoryPlacement(id: string): React.CSSProperties {
-  switch (id) {
-    case "a1": // shades on face
-      return { left: "50%", top: "11%", transform: "translate(-50%, 0)", width: 110, height: 110 };
-    case "a2": // chain on neck
-      return { left: "50%", top: "22%", transform: "translate(-50%, 0)", width: 130, height: 130 };
-    case "a3": // hat on head
-      return { left: "50%", top: "-2%", transform: "translate(-50%, 0)", width: 150, height: 150 };
-    case "a4": // watch on side
-      return { left: "70%", top: "55%", width: 80, height: 80 };
-    case "a5": // backpack behind
-      return { left: "65%", top: "30%", width: 130, height: 130, opacity: 0.85 };
-    default:
-      return {};
-  }
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
