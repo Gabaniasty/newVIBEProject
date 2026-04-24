@@ -597,26 +597,30 @@ export default function Avatar3D({
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 0.0, 7.5], fov: 30 }}
-      gl={{ antialias: true, alpha: true }}
-      style={{ width: "100%", height: "100%" }}
+      camera={{ position: [0, 0.4, 9], fov: 28 }}
+      gl={{ antialias: true, alpha: true, premultipliedAlpha: false }}
+      onCreated={({ gl, scene }) => {
+        scene.background = null;
+        gl.setClearColor(0x000000, 0);
+      }}
+      style={{ width: "100%", height: "100%", background: "transparent" }}
     >
-      <color attach="background" args={["#00000000"]} />
-      <ambientLight intensity={0.55} />
+      <ambientLight intensity={0.6} />
       <directionalLight
         position={[3, 4, 4]}
-        intensity={1.2}
+        intensity={1.1}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
-      <pointLight position={[-3, 2, -2]} intensity={1.4} color={accent} />
+      <pointLight position={[-3, 2, -2]} intensity={1.6} color={accent} />
       <pointLight position={[3, -1, -3]} intensity={0.7} color={"#ff5a28"} />
 
       <Suspense fallback={null}>
-        <Character bodyId={bodyId} outfitId={outfitId} accessoryId={accessoryId} accent={accent} />
-        <ContactShadows position={[0, -1.18, 0]} opacity={0.55} scale={6} blur={2.8} far={3} />
-        <Environment preset="city" />
+        <group scale={0.85}>
+          <Character bodyId={bodyId} outfitId={outfitId} accessoryId={accessoryId} accent={accent} />
+        </group>
+        <ContactShadows position={[0, -1.05, 0]} opacity={0.5} scale={5} blur={2.6} far={2.5} />
       </Suspense>
 
       <OrbitControls
