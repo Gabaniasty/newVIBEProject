@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
-  Shirt,
-  Glasses,
-  Watch,
-  Backpack,
-  Gem,
-  HardHat,
-  User,
   Users,
   Moon,
   Star,
@@ -16,35 +9,54 @@ import {
   Save,
 } from "lucide-react";
 import heroImg from "@assets/ChatGPT_Image_Apr_23,_2026,_11_40_33_PM_1776989655009.png";
+import {
+  BodySlim,
+  BodyAthletic,
+  BodyAverage,
+  BodyBulky,
+  BodyHeavy,
+  OutfitTrack,
+  OutfitStreet,
+  OutfitCasual,
+  OutfitSuit,
+  OutfitTactical,
+  AccShades,
+  AccChain,
+  AccHat,
+  AccWatch,
+  AccBackpack,
+} from "@/components/option-art";
 
 type Option = {
   id: string;
   label: string;
-  icon?: React.ReactNode;
+  icon: React.ReactNode;
 };
 
+const ART_CLASS = "w-9 h-9";
+
 const BODY_TYPES: Option[] = [
-  { id: "b1", label: "Slim", icon: <User className="w-5 h-5" /> },
-  { id: "b2", label: "Athletic", icon: <User className="w-5 h-5" /> },
-  { id: "b3", label: "Average", icon: <User className="w-5 h-5" /> },
-  { id: "b4", label: "Bulky", icon: <User className="w-5 h-5" /> },
-  { id: "b5", label: "Heavy", icon: <User className="w-5 h-5" /> },
+  { id: "b1", label: "Slim", icon: <BodySlim className={ART_CLASS} /> },
+  { id: "b2", label: "Athletic", icon: <BodyAthletic className={ART_CLASS} /> },
+  { id: "b3", label: "Average", icon: <BodyAverage className={ART_CLASS} /> },
+  { id: "b4", label: "Bulky", icon: <BodyBulky className={ART_CLASS} /> },
+  { id: "b5", label: "Heavy", icon: <BodyHeavy className={ART_CLASS} /> },
 ];
 
 const OUTFITS: Option[] = [
-  { id: "o1", label: "Vice Track", icon: <Shirt className="w-5 h-5" /> },
-  { id: "o2", label: "Street", icon: <Shirt className="w-5 h-5" /> },
-  { id: "o3", label: "Casual", icon: <Shirt className="w-5 h-5" /> },
-  { id: "o4", label: "Suit", icon: <Shirt className="w-5 h-5" /> },
-  { id: "o5", label: "Tactical", icon: <Shirt className="w-5 h-5" /> },
+  { id: "o1", label: "Vice Track", icon: <OutfitTrack className={ART_CLASS} /> },
+  { id: "o2", label: "Street", icon: <OutfitStreet className={ART_CLASS} /> },
+  { id: "o3", label: "Casual", icon: <OutfitCasual className={ART_CLASS} /> },
+  { id: "o4", label: "Suit", icon: <OutfitSuit className={ART_CLASS} /> },
+  { id: "o5", label: "Tactical", icon: <OutfitTactical className={ART_CLASS} /> },
 ];
 
 const ACCESSORIES: Option[] = [
-  { id: "a1", label: "Shades", icon: <Glasses className="w-5 h-5" /> },
-  { id: "a2", label: "Chain", icon: <Gem className="w-5 h-5" /> },
-  { id: "a3", label: "Hat", icon: <HardHat className="w-5 h-5" /> },
-  { id: "a4", label: "Watch", icon: <Watch className="w-5 h-5" /> },
-  { id: "a5", label: "Backpack", icon: <Backpack className="w-5 h-5" /> },
+  { id: "a1", label: "Shades", icon: <AccShades className={ART_CLASS} /> },
+  { id: "a2", label: "Chain", icon: <AccChain className={ART_CLASS} /> },
+  { id: "a3", label: "Hat", icon: <AccHat className={ART_CLASS} /> },
+  { id: "a4", label: "Watch", icon: <AccWatch className={ART_CLASS} /> },
+  { id: "a5", label: "Backpack", icon: <AccBackpack className={ART_CLASS} /> },
 ];
 
 const NEON_COLORS = [
@@ -82,7 +94,7 @@ function OptionTile({
       aria-pressed={active}
       onClick={onClick}
       data-active={active}
-      className="swatch-tile group relative h-14 w-full rounded-md flex items-center justify-center text-white/70 hover:text-white transition outline-none"
+      className="swatch-tile group relative aspect-square w-full rounded-md flex items-center justify-center text-white/75 hover:text-white transition outline-none"
     >
       {children}
     </button>
