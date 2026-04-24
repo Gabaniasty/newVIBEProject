@@ -90,7 +90,7 @@ export default function Avatar3D({ accent }: { accent: string }) {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 0.2, 4.6], fov: 32 }}
+      camera={{ position: [0, 0.15, 2.7], fov: 30 }}
       gl={{ antialias: true, alpha: true, premultipliedAlpha: false, logarithmicDepthBuffer: true }}
       onCreated={({ gl, scene }) => {
         scene.background = null;
