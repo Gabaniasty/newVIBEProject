@@ -281,13 +281,23 @@ export async function awardXp(opts: {
 }): Promise<void> {
   const { userId, baseAmount, eventType, targetId, gender, threadScore } = opts;
 
+  const currentMonday = getMondayDate();
+
   const [current] = await db
-    .select({ xp: usersTable.xp, dailyStreak: usersTable.dailyStreak, weeklyXp: usersTable.weeklyXp })
+    .select({ xp: usersTable.xp, dailyStreak: usersTable.dailyStreak, weeklyXp: usersTable.weeklyXp, weeklyXpReset: usersTable.weeklyXpReset })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
 
   if (!current) return;
+
+  if (current.weeklyXpReset !== currentMonday) {
+    await db
+      .update(usersTable)
+      .set({ weeklyXp: 0, weeklyXpReset: currentMonday })
+      .where(eq(usersTable.id, userId));
+    current.weeklyXp = 0;
+  }
 
   let amount = applyGenderXpPerk(baseAmount, gender, eventType);
 

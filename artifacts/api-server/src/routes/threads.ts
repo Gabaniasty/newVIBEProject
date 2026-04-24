@@ -6,8 +6,9 @@ import {
   threadsTable,
   commentsTable,
   votesTable,
+  crewMembersTable,
 } from "@workspace/db";
-import { eq, desc, asc, and, sql } from "drizzle-orm";
+import { eq, desc, asc, and, sql, isNull } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardXp } from "../lib/xp.js";
 
@@ -92,7 +93,12 @@ router.get("/threads", requireAuth, async (req, res) => {
         eq(votesTable.targetType, "thread"),
       ),
     )
-    .where(category ? eq(threadsTable.category, category) : undefined)
+    .where(
+      and(
+        isNull(threadsTable.crewId),
+        category ? eq(threadsTable.category, category) : undefined,
+      ),
+    )
     .orderBy(...orderBy)
     .limit(limit)
     .offset(offset);
@@ -109,6 +115,18 @@ router.post("/threads", requireAuth, async (req, res) => {
   const { title, category, body, crewId } = parsed.data;
   const userId = req.user!.id;
   const gender = req.user!.gender;
+
+  if (crewId) {
+    const [membership] = await db
+      .select({ crewId: crewMembersTable.crewId })
+      .from(crewMembersTable)
+      .where(and(eq(crewMembersTable.userId, userId), eq(crewMembersTable.crewId, crewId)))
+      .limit(1);
+    if (!membership) {
+      res.status(403).json({ error: "You must be a member of this crew to post in its subforum" });
+      return;
+    }
+  }
 
   const [thread] = await db
     .insert(threadsTable)
