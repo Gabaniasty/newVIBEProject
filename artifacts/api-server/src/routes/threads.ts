@@ -146,6 +146,16 @@ router.post("/threads", requireAuth, async (req, res) => {
 
 const uuidSchema = z.string().uuid();
 
+async function checkCrewThreadAccess(userId: string, crewId: string | null | undefined): Promise<boolean> {
+  if (!crewId) return true;
+  const [membership] = await db
+    .select({ crewId: crewMembersTable.crewId })
+    .from(crewMembersTable)
+    .where(and(eq(crewMembersTable.userId, userId), eq(crewMembersTable.crewId, crewId)))
+    .limit(1);
+  return !!membership;
+}
+
 router.get("/threads/:id", requireAuth, async (req, res) => {
   const idParsed = uuidSchema.safeParse(req.params.id);
   if (!idParsed.success) { res.status(400).json({ error: "Invalid thread ID" }); return; }
@@ -153,7 +163,7 @@ router.get("/threads/:id", requireAuth, async (req, res) => {
   const userId = req.user!.id;
 
   const [thread] = await db
-    .select(threadSelect())
+    .select({ ...threadSelect(), crewId: threadsTable.crewId })
     .from(threadsTable)
     .leftJoin(usersTable, eq(threadsTable.authorId, usersTable.id))
     .leftJoin(
@@ -169,6 +179,11 @@ router.get("/threads/:id", requireAuth, async (req, res) => {
 
   if (!thread) {
     res.status(404).json({ error: "Thread not found" });
+    return;
+  }
+
+  if (!(await checkCrewThreadAccess(userId, thread.crewId))) {
+    res.status(403).json({ error: "This thread is in a crew subforum you are not a member of" });
     return;
   }
 
@@ -224,12 +239,13 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
 
   const result = await db.transaction(async (tx) => {
     const [thread] = await tx
-      .select({ id: threadsTable.id, score: threadsTable.score })
+      .select({ id: threadsTable.id, score: threadsTable.score, crewId: threadsTable.crewId })
       .from(threadsTable)
       .where(eq(threadsTable.id, threadId))
       .limit(1);
 
     if (!thread) return { error: "Thread not found", status: 404 } as const;
+    if (!(await checkCrewThreadAccess(userId, thread.crewId))) return { error: "Not a crew member", status: 403 } as const;
 
     if (parentId) {
       const [parent] = await tx
@@ -389,12 +405,16 @@ router.post("/threads/:id/vote", requireAuth, async (req, res) => {
   if (!idParsed.success) { res.status(400).json({ error: "Invalid thread ID" }); return; }
   const threadId = idParsed.data;
   const [exists] = await db
-    .select({ id: threadsTable.id })
+    .select({ id: threadsTable.id, crewId: threadsTable.crewId })
     .from(threadsTable)
     .where(eq(threadsTable.id, threadId))
     .limit(1);
   if (!exists) {
     res.status(404).json({ error: "Thread not found" });
+    return;
+  }
+  if (!(await checkCrewThreadAccess(req.user!.id, exists.crewId))) {
+    res.status(403).json({ error: "Not a crew member" });
     return;
   }
   await handleVote(req.user!.id, "thread", threadId, parsed.data.value, res);
@@ -409,13 +429,18 @@ router.post("/comments/:id/vote", requireAuth, async (req, res) => {
   const idParsed2 = uuidSchema.safeParse(req.params.id);
   if (!idParsed2.success) { res.status(400).json({ error: "Invalid comment ID" }); return; }
   const commentId = idParsed2.data;
-  const [exists] = await db
-    .select({ id: commentsTable.id })
+  const [commentWithThread] = await db
+    .select({ id: commentsTable.id, crewId: threadsTable.crewId })
     .from(commentsTable)
+    .innerJoin(threadsTable, eq(commentsTable.threadId, threadsTable.id))
     .where(eq(commentsTable.id, commentId))
     .limit(1);
-  if (!exists) {
+  if (!commentWithThread) {
     res.status(404).json({ error: "Comment not found" });
+    return;
+  }
+  if (!(await checkCrewThreadAccess(req.user!.id, commentWithThread.crewId))) {
+    res.status(403).json({ error: "Not a crew member" });
     return;
   }
   await handleVote(req.user!.id, "comment", commentId, parsed.data.value, res);

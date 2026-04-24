@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, missionsTable, userMissionsTable, usersTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardXp } from "../lib/xp.js";
 
@@ -135,6 +135,7 @@ router.post("/me/missions/:id/claim", requireAuth, async (req, res) => {
           eq(userMissionsTable.missionId, id),
           eq(userMissionsTable.completed, true),
           eq(userMissionsTable.claimed, false),
+          sql`${userMissionsTable.resetAt} > now()`,
         ),
       )
       .returning({ missionId: userMissionsTable.missionId });

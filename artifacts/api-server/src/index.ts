@@ -20,6 +20,11 @@ if (Number.isNaN(port) || port <= 0) {
 seedMissions().catch((err) => logger.error({ err }, "Failed to seed missions"));
 resetWeeklyXpForAllUsers().catch((err) => logger.error({ err }, "Failed to reset weekly XP"));
 
+setInterval(
+  () => resetWeeklyXpForAllUsers().catch((err) => logger.error({ err }, "Weekly XP reset interval failed")),
+  60 * 60 * 1000,
+);
+
 app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
