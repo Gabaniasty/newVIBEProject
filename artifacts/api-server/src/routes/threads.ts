@@ -129,8 +129,12 @@ router.post("/threads", requireAuth, async (req, res) => {
   });
 });
 
+const uuidSchema = z.string().uuid();
+
 router.get("/threads/:id", requireAuth, async (req, res) => {
-  const id = String(req.params.id);
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) { res.status(400).json({ error: "Invalid thread ID" }); return; }
+  const id = idParsed.data;
   const userId = req.user!.id;
 
   const [thread] = await db
@@ -190,7 +194,9 @@ router.get("/threads/:id", requireAuth, async (req, res) => {
 });
 
 router.post("/threads/:id/comments", requireAuth, async (req, res) => {
-  const threadId = String(req.params.id);
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) { res.status(400).json({ error: "Invalid thread ID" }); return; }
+  const threadId = idParsed.data;
   const parsed = createCommentSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
@@ -346,7 +352,9 @@ router.post("/threads/:id/vote", requireAuth, async (req, res) => {
     res.status(400).json({ error: "value must be 1, -1, or 0" });
     return;
   }
-  const threadId = String(req.params.id);
+  const idParsed = uuidSchema.safeParse(req.params.id);
+  if (!idParsed.success) { res.status(400).json({ error: "Invalid thread ID" }); return; }
+  const threadId = idParsed.data;
   const [exists] = await db
     .select({ id: threadsTable.id })
     .from(threadsTable)
@@ -365,7 +373,9 @@ router.post("/comments/:id/vote", requireAuth, async (req, res) => {
     res.status(400).json({ error: "value must be 1, -1, or 0" });
     return;
   }
-  const commentId = String(req.params.id);
+  const idParsed2 = uuidSchema.safeParse(req.params.id);
+  if (!idParsed2.success) { res.status(400).json({ error: "Invalid comment ID" }); return; }
+  const commentId = idParsed2.data;
   const [exists] = await db
     .select({ id: commentsTable.id })
     .from(commentsTable)
