@@ -1,5 +1,5 @@
 import { useLocation } from "wouter";
-import { Flame, Users, Trophy, User, Zap } from "lucide-react";
+import { Flame, Users, Trophy, User, Zap, Tag } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 
 type NavItem = {
@@ -11,9 +11,10 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { label: "Feed", icon: Flame, href: "/dashboard" },
-  { label: "Avatar", icon: User, href: "/avatar" },
+  { label: "Categories", icon: Tag, href: "/dashboard", disabled: true },
   { label: "Crews", icon: Users, href: "/crews", disabled: true },
   { label: "Leaderboard", icon: Trophy, href: "/leaderboard", disabled: true },
+  { label: "Profile", icon: User, href: "/avatar" },
 ];
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {

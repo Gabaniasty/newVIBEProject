@@ -38,7 +38,7 @@ const voteSchema = z.object({
   value: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
 });
 
-function threadSelect(userId: string) {
+function threadSelect() {
   return {
     id: threadsTable.id,
     title: threadsTable.title,
@@ -71,7 +71,7 @@ router.get("/threads", requireAuth, async (req, res) => {
           ];
 
   const rows = await db
-    .select(threadSelect(userId))
+    .select(threadSelect())
     .from(threadsTable)
     .leftJoin(usersTable, eq(threadsTable.authorId, usersTable.id))
     .leftJoin(
@@ -121,11 +121,11 @@ router.post("/threads", requireAuth, async (req, res) => {
 });
 
 router.get("/threads/:id", requireAuth, async (req, res) => {
-  const { id } = req.params;
+  const id = String(req.params.id);
   const userId = req.user!.id;
 
   const [thread] = await db
-    .select(threadSelect(userId))
+    .select(threadSelect())
     .from(threadsTable)
     .leftJoin(usersTable, eq(threadsTable.authorId, usersTable.id))
     .leftJoin(
@@ -181,7 +181,7 @@ router.get("/threads/:id", requireAuth, async (req, res) => {
 });
 
 router.post("/threads/:id/comments", requireAuth, async (req, res) => {
-  const { id: threadId } = req.params;
+  const threadId = String(req.params.id);
   const parsed = createCommentSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
@@ -244,9 +244,6 @@ async function handleVote(
     .limit(1);
 
   const oldValue = existing?.value ?? 0;
-  const targetTable = targetType === "thread" ? threadsTable : commentsTable;
-  const targetCol = targetType === "thread" ? threadsTable.id : commentsTable.id;
-  const scoreCol = targetType === "thread" ? threadsTable.score : commentsTable.score;
 
   const isToggle = value !== 0 && value === oldValue;
   const effectiveValue = isToggle ? 0 : value;
@@ -273,19 +270,37 @@ async function handleVote(
   }
 
   if (delta !== 0) {
-    await db
-      .update(targetTable as typeof threadsTable)
-      .set({ score: sql`${scoreCol} + ${delta}` } as Record<string, unknown>)
-      .where(eq(targetCol, targetId));
+    if (targetType === "thread") {
+      await db
+        .update(threadsTable)
+        .set({ score: sql`${threadsTable.score} + ${delta}` })
+        .where(eq(threadsTable.id, targetId));
+    } else {
+      await db
+        .update(commentsTable)
+        .set({ score: sql`${commentsTable.score} + ${delta}` })
+        .where(eq(commentsTable.id, targetId));
+    }
   }
 
-  const [updated] = await db
-    .select({ score: scoreCol })
-    .from(targetTable as typeof threadsTable)
-    .where(eq(targetCol, targetId))
-    .limit(1);
+  let newScore = 0;
+  if (targetType === "thread") {
+    const [row] = await db
+      .select({ score: threadsTable.score })
+      .from(threadsTable)
+      .where(eq(threadsTable.id, targetId))
+      .limit(1);
+    newScore = row?.score ?? 0;
+  } else {
+    const [row] = await db
+      .select({ score: commentsTable.score })
+      .from(commentsTable)
+      .where(eq(commentsTable.id, targetId))
+      .limit(1);
+    newScore = row?.score ?? 0;
+  }
 
-  res.json({ score: updated?.score ?? 0, userVote: effectiveValue || null });
+  res.json({ score: newScore, userVote: effectiveValue || null });
 }
 
 router.post("/threads/:id/vote", requireAuth, async (req, res) => {
@@ -294,7 +309,7 @@ router.post("/threads/:id/vote", requireAuth, async (req, res) => {
     res.status(400).json({ error: "value must be 1, -1, or 0" });
     return;
   }
-  await handleVote(req.user!.id, "thread", req.params.id, parsed.data.value, res);
+  await handleVote(req.user!.id, "thread", String(req.params.id), parsed.data.value, res);
 });
 
 router.post("/comments/:id/vote", requireAuth, async (req, res) => {
@@ -303,7 +318,7 @@ router.post("/comments/:id/vote", requireAuth, async (req, res) => {
     res.status(400).json({ error: "value must be 1, -1, or 0" });
     return;
   }
-  await handleVote(req.user!.id, "comment", req.params.id, parsed.data.value, res);
+  await handleVote(req.user!.id, "comment", String(req.params.id), parsed.data.value, res);
 });
 
 export default router;
