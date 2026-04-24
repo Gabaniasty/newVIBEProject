@@ -63,9 +63,17 @@ export default function ThreadCard({ thread, queryKey }: Props) {
           >
             {thread.category.toUpperCase()}
           </span>
-          <span className="text-[11px] text-white/35">
-            by @{thread.authorUsername ?? "unknown"} · {timeAgo(thread.createdAt)}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <div
+              className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
+              style={{ background: "linear-gradient(135deg,#ff2fa6,#ff7a3d)" }}
+            >
+              {(thread.authorUsername ?? "?").slice(0, 2).toUpperCase()}
+            </div>
+            <span className="text-[11px] text-white/35">
+              @{thread.authorUsername ?? "unknown"} · {timeAgo(thread.createdAt)}
+            </span>
+          </div>
         </div>
 
         <button

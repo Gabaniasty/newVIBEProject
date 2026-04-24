@@ -18,10 +18,17 @@ export default function CreateThreadModal({ open, onClose, queryKey }: Props) {
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: api.createThread,
-    onSuccess: () => {
+    onSuccess: ({ thread }) => {
       setTitle("");
       setCategory("News");
       setBody("");
+      queryClient.setQueriesData<{ threads: import("@/lib/api").ThreadSummary[]; page: number; limit: number }>(
+        { queryKey: ["threads", "new"] },
+        (old) => {
+          if (!old) return old;
+          return { ...old, threads: [thread, ...old.threads] };
+        },
+      );
       queryClient.invalidateQueries({ queryKey });
       onClose();
     },

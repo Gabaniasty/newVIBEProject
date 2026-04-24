@@ -176,6 +176,13 @@ export default function ThreadDetailPage() {
     }
   }, [thread?.id]);
 
+  useEffect(() => {
+    if (thread && window.location.hash === "#comments") {
+      const el = document.getElementById("comments");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [thread?.id]);
+
   const { mutate: vote, isPending: votePending } = useMutation({
     mutationFn: (value: 1 | -1 | 0) => api.voteThread(threadId, value),
     onMutate: (value) => {
