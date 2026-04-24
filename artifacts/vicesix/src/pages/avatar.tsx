@@ -118,12 +118,7 @@ function AvatarStage({
           className="relative pointer-events-auto"
           style={{ width: 640, height: 760 }}
         >
-          <Avatar3D
-            bodyId={bodyId}
-            outfitId={outfitId}
-            accessoryId={accessoryId}
-            accent={accent}
-          />
+          <Avatar3D accent={accent} />
         </div>
 
         {/* Caption */}
