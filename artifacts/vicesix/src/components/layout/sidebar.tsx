@@ -1,4 +1,4 @@
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { Flame, Users, Trophy, User, Zap, Tag } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 
@@ -11,7 +11,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { label: "Feed", icon: Flame, href: "/dashboard" },
-  { label: "Categories", icon: Tag, href: "/dashboard", disabled: true },
+  { label: "Categories", icon: Tag, href: "/categories", disabled: true },
   { label: "Crews", icon: Users, href: "/crews", disabled: true },
   { label: "Leaderboard", icon: Trophy, href: "/leaderboard", disabled: true },
   { label: "Profile", icon: User, href: "/avatar" },
@@ -19,19 +19,17 @@ const NAV: NavItem[] = [
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
-  return (
-    <a
-      href={item.disabled ? undefined : item.href}
-      aria-disabled={item.disabled}
-      className={[
-        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium tracking-wide transition-all",
-        item.disabled
-          ? "text-white/25 cursor-not-allowed select-none"
-          : active
-            ? "bg-white/8 text-white"
-            : "text-white/55 hover:text-white/90 hover:bg-white/5",
-      ].join(" ")}
-    >
+  const className = [
+    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium tracking-wide transition-all",
+    item.disabled
+      ? "text-white/25 cursor-not-allowed select-none"
+      : active
+        ? "bg-white/8 text-white"
+        : "text-white/55 hover:text-white/90 hover:bg-white/5",
+  ].join(" ");
+
+  const content = (
+    <>
       <Icon
         className="w-4 h-4 shrink-0"
         style={active ? { color: "#ff2fa6" } : undefined}
@@ -42,7 +40,21 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
           SOON
         </span>
       )}
-    </a>
+    </>
+  );
+
+  if (item.disabled) {
+    return (
+      <span className={className} aria-disabled="true">
+        {content}
+      </span>
+    );
+  }
+
+  return (
+    <Link href={item.href} className={className}>
+      {content}
+    </Link>
   );
 }
 
@@ -74,9 +86,9 @@ export default function Sidebar() {
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {NAV.map((item) => (
           <NavLink
-            key={item.href}
+            key={item.label}
             item={item}
-            active={location === item.href}
+            active={!item.disabled && location === item.href}
           />
         ))}
       </nav>
