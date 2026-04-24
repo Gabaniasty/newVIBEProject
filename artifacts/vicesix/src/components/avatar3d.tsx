@@ -122,7 +122,10 @@ export default function Avatar3D({ accent }: { accent: string }) {
       <OrbitControls
         target={[0, 0, 0]}
         enablePan={false}
-        enableZoom={false}
+        enableZoom={true}
+        zoomSpeed={0.8}
+        minDistance={1.8}
+        maxDistance={9}
         minPolarAngle={Math.PI / 2.6}
         maxPolarAngle={Math.PI / 1.8}
         rotateSpeed={0.6}
