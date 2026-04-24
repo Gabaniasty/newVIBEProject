@@ -1,5 +1,5 @@
 import { db, usersTable, boostsTable, xpEventsTable } from "@workspace/db";
-import { eq, and, gt, sql } from "drizzle-orm";
+import { eq, and, gt, gte, sql, count } from "drizzle-orm";
 
 export const BOOST_TYPES = {
   night_owl: {
@@ -10,7 +10,7 @@ export const BOOST_TYPES = {
   },
   rapid_poster: {
     label: "Rapid Poster",
-    desc: "+15% XP for posting frequently",
+    desc: "+15% XP when posting frequently (3+ threads/day)",
     multiplier: 1.15,
     durationHours: 12,
   },
@@ -75,11 +75,28 @@ export async function getActiveBoosts(userId: string) {
     );
 }
 
+async function getRecentThreadCount(userId: string): Promise<number> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const [row] = await db
+    .select({ cnt: count() })
+    .from(xpEventsTable)
+    .where(
+      and(
+        eq(xpEventsTable.userId, userId),
+        eq(xpEventsTable.type, "thread"),
+        gte(xpEventsTable.createdAt, since),
+      ),
+    );
+  return row?.cnt ?? 0;
+}
+
+type EventType = "thread" | "comment" | "vote" | "login";
+
 type ComputeContext = {
-  eventType: "thread" | "comment" | "vote" | "login";
-  isEvening?: boolean;
+  eventType: EventType;
   threadScore?: number;
   dailyStreak?: number;
+  recentThreadCount?: number;
 };
 
 async function computeXpMultiplier(
@@ -89,13 +106,14 @@ async function computeXpMultiplier(
   const boosts = await getActiveBoosts(userId);
   let multiplier = 1.0;
   const hour = new Date().getUTCHours();
-  const isEvening = ctx.isEvening ?? (hour >= 18);
+  const isEvening = hour >= 18;
 
   for (const boost of boosts) {
     const type = boost.type as BoostType;
-    if (type === "night_owl" && isEvening && (ctx.eventType === "thread" || ctx.eventType === "comment" || ctx.eventType === "login")) {
+
+    if (type === "night_owl" && isEvening) {
       multiplier += 0.1;
-    } else if (type === "rapid_poster" && ctx.eventType === "thread") {
+    } else if (type === "rapid_poster" && ctx.eventType === "thread" && (ctx.recentThreadCount ?? 0) >= 3) {
       multiplier += 0.15;
     } else if (type === "streak_multiplier") {
       const streakBonus = Math.min(0.5, (ctx.dailyStreak ?? 1) * 0.05);
@@ -109,35 +127,35 @@ async function computeXpMultiplier(
 
 async function computeReputationMultiplier(userId: string): Promise<number> {
   const boosts = await getActiveBoosts(userId);
-  let multiplier = 1.0;
   for (const boost of boosts) {
-    if (boost.type === "crowd_favorite") {
-      multiplier += 0.2;
-    }
+    if (boost.type === "crowd_favorite") return 1.2;
   }
-  return multiplier;
+  return 1.0;
 }
 
-function applyGenderPerk(
-  baseXp: number,
-  gender: string,
-  eventType: "thread" | "comment" | "vote" | "login",
-): number {
+function applyGenderXpPerk(baseXp: number, gender: string, eventType: EventType): number {
   if (gender === "male" && eventType === "thread") return Math.round(baseXp * 1.05);
   if (gender === "female" && eventType === "comment") return Math.round(baseXp * 1.05);
   return baseXp;
 }
 
+function applyGenderInfluencePerk(influenceGain: number, gender: string): number {
+  return gender === "male" ? Math.round(influenceGain * 1.02) : influenceGain;
+}
+
+function applyGenderReputationPerk(repGain: number, gender: string): number {
+  return gender === "female" ? Math.round(repGain * 1.02) : repGain;
+}
+
 export async function awardXp(opts: {
   userId: string;
   baseAmount: number;
-  eventType: "thread" | "comment" | "vote" | "login";
+  eventType: EventType;
   targetId?: string;
   gender: string;
-  skipBoostCheck?: boolean;
   threadScore?: number;
 }): Promise<void> {
-  const { userId, baseAmount, eventType, targetId, gender, skipBoostCheck, threadScore } = opts;
+  const { userId, baseAmount, eventType, targetId, gender, threadScore } = opts;
 
   const [current] = await db
     .select({ xp: usersTable.xp, dailyStreak: usersTable.dailyStreak })
@@ -147,16 +165,19 @@ export async function awardXp(opts: {
 
   if (!current) return;
 
-  let amount = applyGenderPerk(baseAmount, gender, eventType);
+  let amount = applyGenderXpPerk(baseAmount, gender, eventType);
 
-  if (!skipBoostCheck) {
-    const mult = await computeXpMultiplier(userId, {
-      eventType,
-      threadScore,
-      dailyStreak: current.dailyStreak ?? 1,
-    });
-    amount = Math.round(amount * mult);
-  }
+  const recentThreadCount = eventType === "thread"
+    ? await getRecentThreadCount(userId)
+    : 0;
+
+  const mult = await computeXpMultiplier(userId, {
+    eventType,
+    threadScore,
+    dailyStreak: current.dailyStreak ?? 1,
+    recentThreadCount,
+  });
+  amount = Math.round(amount * mult);
 
   await db.insert(xpEventsTable).values({ userId, type: eventType, targetId, amount });
 
@@ -164,11 +185,12 @@ export async function awardXp(opts: {
   const newLevel = levelFromXp(newXp);
 
   if (eventType === "thread") {
-    const influenceGain = Math.round(amount * (gender === "male" ? 0.022 : 0.02));
+    const baseInfluence = Math.round(amount * 0.02);
+    const influenceGain = applyGenderInfluencePerk(baseInfluence, gender);
     await db
       .update(usersTable)
       .set({
-        xp: newXp,
+        xp: sql`${usersTable.xp} + ${amount}`,
         level: newLevel,
         threadCount: sql`${usersTable.threadCount} + 1`,
         influence: sql`${usersTable.influence} + ${influenceGain}`,
@@ -176,11 +198,12 @@ export async function awardXp(opts: {
       })
       .where(eq(usersTable.id, userId));
   } else if (eventType === "comment") {
-    const repGain = Math.round(amount * (gender === "female" ? 0.022 : 0.02));
+    const baseRep = Math.round(amount * 0.02);
+    const repGain = applyGenderReputationPerk(baseRep, gender);
     await db
       .update(usersTable)
       .set({
-        xp: newXp,
+        xp: sql`${usersTable.xp} + ${amount}`,
         level: newLevel,
         commentCount: sql`${usersTable.commentCount} + 1`,
         reputation: sql`${usersTable.reputation} + ${repGain}`,
@@ -188,14 +211,15 @@ export async function awardXp(opts: {
       })
       .where(eq(usersTable.id, userId));
   } else if (eventType === "vote") {
-    const baseRep = 5;
     const repMult = await computeReputationMultiplier(userId);
-    const repGain = Math.round(baseRep * repMult);
-    const influenceGain = Math.round(amount * 0.02);
+    const baseRep = 5;
+    const repGain = applyGenderReputationPerk(Math.round(baseRep * repMult), gender);
+    const baseInfluence = Math.round(amount * 0.02);
+    const influenceGain = applyGenderInfluencePerk(baseInfluence, gender);
     await db
       .update(usersTable)
       .set({
-        xp: newXp,
+        xp: sql`${usersTable.xp} + ${amount}`,
         level: newLevel,
         upvotesReceived: sql`${usersTable.upvotesReceived} + 1`,
         reputation: sql`${usersTable.reputation} + ${repGain}`,
@@ -205,7 +229,7 @@ export async function awardXp(opts: {
   } else {
     await db
       .update(usersTable)
-      .set({ xp: newXp, level: newLevel })
+      .set({ xp: sql`${usersTable.xp} + ${amount}`, level: newLevel })
       .where(eq(usersTable.id, userId));
   }
 }
@@ -250,7 +274,6 @@ export async function checkAndUpdateStreak(
     baseAmount: 15,
     eventType: "login",
     gender,
-    skipBoostCheck: true,
   });
 
   if (newStreak >= 3) {
