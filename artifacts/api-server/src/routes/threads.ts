@@ -1,0 +1,309 @@
+import { Router } from "express";
+import { z } from "zod";
+import {
+  db,
+  usersTable,
+  threadsTable,
+  commentsTable,
+  votesTable,
+  xpEventsTable,
+} from "@workspace/db";
+import { eq, desc, asc, and, sql } from "drizzle-orm";
+import { requireAuth } from "../middlewares/auth.js";
+
+const router = Router();
+
+const CATEGORIES = [
+  "News",
+  "Leaks",
+  "Theories",
+  "Gameplay",
+  "GTA Online",
+  "Memes",
+  "Media",
+] as const;
+
+const createThreadSchema = z.object({
+  title: z.string().min(3).max(200),
+  category: z.enum(CATEGORIES),
+  body: z.string().min(10).max(10000),
+});
+
+const createCommentSchema = z.object({
+  body: z.string().min(1).max(5000),
+  parentId: z.string().uuid().optional(),
+});
+
+const voteSchema = z.object({
+  value: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
+});
+
+function threadSelect(userId: string) {
+  return {
+    id: threadsTable.id,
+    title: threadsTable.title,
+    category: threadsTable.category,
+    body: threadsTable.body,
+    score: threadsTable.score,
+    commentCount: threadsTable.commentCount,
+    createdAt: threadsTable.createdAt,
+    authorId: threadsTable.authorId,
+    authorUsername: usersTable.username,
+    userVote: votesTable.value,
+  };
+}
+
+router.get("/threads", requireAuth, async (req, res) => {
+  const sort = (req.query.sort as string) ?? "hot";
+  const category = req.query.category as string | undefined;
+  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const limit = 20;
+  const offset = (page - 1) * limit;
+  const userId = req.user!.id;
+
+  const orderBy =
+    sort === "new"
+      ? [desc(threadsTable.createdAt)]
+      : sort === "top"
+        ? [desc(threadsTable.score)]
+        : [
+            sql`(${threadsTable.score}::float + 1) / power(extract(epoch from (now() - ${threadsTable.createdAt})) / 3600.0 + 2, 1.5) desc`,
+          ];
+
+  const rows = await db
+    .select(threadSelect(userId))
+    .from(threadsTable)
+    .leftJoin(usersTable, eq(threadsTable.authorId, usersTable.id))
+    .leftJoin(
+      votesTable,
+      and(
+        eq(votesTable.targetId, threadsTable.id),
+        eq(votesTable.userId, userId),
+        eq(votesTable.targetType, "thread"),
+      ),
+    )
+    .where(category ? eq(threadsTable.category, category) : undefined)
+    .orderBy(...orderBy)
+    .limit(limit)
+    .offset(offset);
+
+  res.json({ threads: rows, page, limit });
+});
+
+router.post("/threads", requireAuth, async (req, res) => {
+  const parsed = createThreadSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
+    return;
+  }
+  const { title, category, body } = parsed.data;
+  const userId = req.user!.id;
+
+  const [thread] = await db
+    .insert(threadsTable)
+    .values({ authorId: userId, title, category, body })
+    .returning();
+
+  await db.insert(xpEventsTable).values({
+    userId,
+    type: "thread_created",
+    targetId: thread.id,
+    amount: 50,
+  });
+
+  res.status(201).json({
+    thread: {
+      ...thread,
+      authorUsername: req.user!.username,
+      userVote: null,
+    },
+  });
+});
+
+router.get("/threads/:id", requireAuth, async (req, res) => {
+  const { id } = req.params;
+  const userId = req.user!.id;
+
+  const [thread] = await db
+    .select(threadSelect(userId))
+    .from(threadsTable)
+    .leftJoin(usersTable, eq(threadsTable.authorId, usersTable.id))
+    .leftJoin(
+      votesTable,
+      and(
+        eq(votesTable.targetId, threadsTable.id),
+        eq(votesTable.userId, userId),
+        eq(votesTable.targetType, "thread"),
+      ),
+    )
+    .where(eq(threadsTable.id, id))
+    .limit(1);
+
+  if (!thread) {
+    res.status(404).json({ error: "Thread not found" });
+    return;
+  }
+
+  const commentRows = await db
+    .select({
+      id: commentsTable.id,
+      threadId: commentsTable.threadId,
+      parentId: commentsTable.parentId,
+      body: commentsTable.body,
+      score: commentsTable.score,
+      createdAt: commentsTable.createdAt,
+      authorId: commentsTable.authorId,
+      authorUsername: usersTable.username,
+      userVote: votesTable.value,
+    })
+    .from(commentsTable)
+    .leftJoin(usersTable, eq(commentsTable.authorId, usersTable.id))
+    .leftJoin(
+      votesTable,
+      and(
+        eq(votesTable.targetId, commentsTable.id),
+        eq(votesTable.userId, userId),
+        eq(votesTable.targetType, "comment"),
+      ),
+    )
+    .where(eq(commentsTable.threadId, id))
+    .orderBy(asc(commentsTable.createdAt));
+
+  const topLevel = commentRows.filter((c) => !c.parentId);
+  const replies = commentRows.filter((c) => c.parentId);
+
+  const comments = topLevel.map((c) => ({
+    ...c,
+    replies: replies.filter((r) => r.parentId === c.id),
+  }));
+
+  res.json({ thread, comments });
+});
+
+router.post("/threads/:id/comments", requireAuth, async (req, res) => {
+  const { id: threadId } = req.params;
+  const parsed = createCommentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
+    return;
+  }
+
+  const [thread] = await db
+    .select({ id: threadsTable.id })
+    .from(threadsTable)
+    .where(eq(threadsTable.id, threadId))
+    .limit(1);
+
+  if (!thread) {
+    res.status(404).json({ error: "Thread not found" });
+    return;
+  }
+
+  const { body, parentId } = parsed.data;
+  const userId = req.user!.id;
+
+  const [comment] = await db
+    .insert(commentsTable)
+    .values({ threadId, parentId: parentId ?? null, authorId: userId, body })
+    .returning();
+
+  await db
+    .update(threadsTable)
+    .set({ commentCount: sql`${threadsTable.commentCount} + 1` })
+    .where(eq(threadsTable.id, threadId));
+
+  await db.insert(xpEventsTable).values({
+    userId,
+    type: "comment_created",
+    targetId: comment.id,
+    amount: 20,
+  });
+
+  res.status(201).json({
+    comment: { ...comment, authorUsername: req.user!.username, userVote: null, replies: [] },
+  });
+});
+
+async function handleVote(
+  userId: string,
+  targetType: "thread" | "comment",
+  targetId: string,
+  value: 1 | -1 | 0,
+  res: import("express").Response,
+) {
+  const [existing] = await db
+    .select()
+    .from(votesTable)
+    .where(
+      and(
+        eq(votesTable.userId, userId),
+        eq(votesTable.targetType, targetType),
+        eq(votesTable.targetId, targetId),
+      ),
+    )
+    .limit(1);
+
+  const oldValue = existing?.value ?? 0;
+  const targetTable = targetType === "thread" ? threadsTable : commentsTable;
+  const targetCol = targetType === "thread" ? threadsTable.id : commentsTable.id;
+  const scoreCol = targetType === "thread" ? threadsTable.score : commentsTable.score;
+
+  const isToggle = value !== 0 && value === oldValue;
+  const effectiveValue = isToggle ? 0 : value;
+  const delta = effectiveValue - oldValue;
+
+  if (effectiveValue === 0) {
+    await db
+      .delete(votesTable)
+      .where(
+        and(
+          eq(votesTable.userId, userId),
+          eq(votesTable.targetType, targetType),
+          eq(votesTable.targetId, targetId),
+        ),
+      );
+  } else {
+    await db
+      .insert(votesTable)
+      .values({ userId, targetType, targetId, value: effectiveValue })
+      .onConflictDoUpdate({
+        target: [votesTable.userId, votesTable.targetType, votesTable.targetId],
+        set: { value: effectiveValue },
+      });
+  }
+
+  if (delta !== 0) {
+    await db
+      .update(targetTable as typeof threadsTable)
+      .set({ score: sql`${scoreCol} + ${delta}` } as Record<string, unknown>)
+      .where(eq(targetCol, targetId));
+  }
+
+  const [updated] = await db
+    .select({ score: scoreCol })
+    .from(targetTable as typeof threadsTable)
+    .where(eq(targetCol, targetId))
+    .limit(1);
+
+  res.json({ score: updated?.score ?? 0, userVote: effectiveValue || null });
+}
+
+router.post("/threads/:id/vote", requireAuth, async (req, res) => {
+  const parsed = voteSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "value must be 1, -1, or 0" });
+    return;
+  }
+  await handleVote(req.user!.id, "thread", req.params.id, parsed.data.value, res);
+});
+
+router.post("/comments/:id/vote", requireAuth, async (req, res) => {
+  const parsed = voteSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "value must be 1, -1, or 0" });
+    return;
+  }
+  await handleVote(req.user!.id, "comment", req.params.id, parsed.data.value, res);
+});
+
+export default router;

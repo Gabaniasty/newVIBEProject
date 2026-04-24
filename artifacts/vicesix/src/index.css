@@ -68,7 +68,6 @@
   body {
     @apply font-sans antialiased text-foreground;
     background: #0a0a0f;
-    overflow: hidden;
   }
 }
 

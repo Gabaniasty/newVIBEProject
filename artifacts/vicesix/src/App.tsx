@@ -6,6 +6,8 @@ import NotFound from "@/pages/not-found";
 import AvatarPage from "@/pages/avatar";
 import LoginPage from "@/pages/login";
 import SignupPage from "@/pages/signup";
+import DashboardPage from "@/pages/dashboard";
+import ThreadDetailPage from "@/pages/thread-detail";
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
 
 const queryClient = new QueryClient({
@@ -16,39 +18,25 @@ const queryClient = new QueryClient({
   },
 });
 
+function Spinner() {
+  return (
+    <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
+      <div className="w-8 h-8 rounded-full border-2 border-[#ff2fa6] border-t-transparent animate-spin" />
+    </div>
+  );
+}
+
 function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#ff2fa6] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Redirect to="/login" />;
-  }
-
+  if (isLoading) return <Spinner />;
+  if (!user) return <Redirect to="/login" />;
   return <>{children}</>;
 }
 
 function GuestGuard({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#ff2fa6] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
-
-  if (user) {
-    return <Redirect to="/" />;
-  }
-
+  if (isLoading) return <Spinner />;
+  if (user) return <Redirect to="/dashboard" />;
   return <>{children}</>;
 }
 
@@ -67,7 +55,22 @@ function Router() {
       </Route>
       <Route path="/">
         <AuthGuard>
+          <Redirect to="/dashboard" />
+        </AuthGuard>
+      </Route>
+      <Route path="/avatar">
+        <AuthGuard>
           <AvatarPage />
+        </AuthGuard>
+      </Route>
+      <Route path="/dashboard">
+        <AuthGuard>
+          <DashboardPage />
+        </AuthGuard>
+      </Route>
+      <Route path="/thread/:id">
+        <AuthGuard>
+          <ThreadDetailPage />
         </AuthGuard>
       </Route>
       <Route component={NotFound} />

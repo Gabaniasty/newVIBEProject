@@ -8,6 +8,36 @@ export type PublicUser = {
   createdAt: string;
 };
 
+export type ThreadSummary = {
+  id: string;
+  title: string;
+  category: string;
+  body: string;
+  score: number;
+  commentCount: number;
+  createdAt: string;
+  authorId: string;
+  authorUsername: string | null;
+  userVote: 1 | -1 | null;
+};
+
+export type CommentWithReplies = {
+  id: string;
+  threadId: string;
+  parentId: string | null;
+  body: string;
+  score: number;
+  createdAt: string;
+  authorId: string;
+  authorUsername: string | null;
+  userVote: 1 | -1 | null;
+  replies: CommentWithReplies[];
+};
+
+export type ThreadDetail = ThreadSummary & {
+  comments?: CommentWithReplies[];
+};
+
 async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -61,4 +91,50 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
+
+  getThreads: (params?: {
+    sort?: string;
+    category?: string;
+    page?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    if (params?.sort) qs.set("sort", params.sort);
+    if (params?.category) qs.set("category", params.category);
+    if (params?.page) qs.set("page", String(params.page));
+    return apiFetch<{ threads: ThreadSummary[]; page: number; limit: number }>(
+      `/threads?${qs}`,
+    );
+  },
+
+  createThread: (body: { title: string; category: string; body: string }) =>
+    apiFetch<{ thread: ThreadSummary }>("/threads", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getThread: (id: string) =>
+    apiFetch<{ thread: ThreadSummary; comments: CommentWithReplies[] }>(
+      `/threads/${id}`,
+    ),
+
+  createComment: (
+    threadId: string,
+    body: { body: string; parentId?: string },
+  ) =>
+    apiFetch<{ comment: CommentWithReplies }>(`/threads/${threadId}/comments`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  voteThread: (id: string, value: 1 | -1 | 0) =>
+    apiFetch<{ score: number; userVote: 1 | -1 | null }>(
+      `/threads/${id}/vote`,
+      { method: "POST", body: JSON.stringify({ value }) },
+    ),
+
+  voteComment: (id: string, value: 1 | -1 | 0) =>
+    apiFetch<{ score: number; userVote: 1 | -1 | null }>(
+      `/comments/${id}/vote`,
+      { method: "POST", body: JSON.stringify({ value }) },
+    ),
 };

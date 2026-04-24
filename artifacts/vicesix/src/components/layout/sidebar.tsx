@@ -1,0 +1,128 @@
+import { useLocation } from "wouter";
+import { Flame, Users, Trophy, User, Zap } from "lucide-react";
+import { useAuth } from "@/contexts/auth-context";
+
+type NavItem = {
+  label: string;
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  href: string;
+  disabled?: boolean;
+};
+
+const NAV: NavItem[] = [
+  { label: "Feed", icon: Flame, href: "/dashboard" },
+  { label: "Avatar", icon: User, href: "/avatar" },
+  { label: "Crews", icon: Users, href: "/crews", disabled: true },
+  { label: "Leaderboard", icon: Trophy, href: "/leaderboard", disabled: true },
+];
+
+function NavLink({ item, active }: { item: NavItem; active: boolean }) {
+  const Icon = item.icon;
+  return (
+    <a
+      href={item.disabled ? undefined : item.href}
+      aria-disabled={item.disabled}
+      className={[
+        "flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium tracking-wide transition-all",
+        item.disabled
+          ? "text-white/25 cursor-not-allowed select-none"
+          : active
+            ? "bg-white/8 text-white"
+            : "text-white/55 hover:text-white/90 hover:bg-white/5",
+      ].join(" ")}
+    >
+      <Icon
+        className="w-4 h-4 shrink-0"
+        style={active ? { color: "#ff2fa6" } : undefined}
+      />
+      {item.label}
+      {item.disabled && (
+        <span className="ml-auto text-[10px] tracking-[0.1em] text-white/25 font-normal">
+          SOON
+        </span>
+      )}
+    </a>
+  );
+}
+
+export default function Sidebar() {
+  const { user, logout } = useAuth();
+  const [location] = useLocation();
+
+  const xpPct = user
+    ? Math.min(100, Math.round((user.xp / (user.level * 1000)) * 100))
+    : 0;
+
+  return (
+    <aside className="w-[220px] shrink-0 flex flex-col panel border-r border-white/8 overflow-hidden">
+      <div className="px-5 py-5 border-b border-white/5">
+        <span className="font-extrabold tracking-tight text-xl">
+          VICE
+          <span
+            style={{
+              background: "linear-gradient(90deg,#ff2fa6,#ff6a3d)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+            }}
+          >
+            SIX
+          </span>
+        </span>
+      </div>
+
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        {NAV.map((item) => (
+          <NavLink
+            key={item.href}
+            item={item}
+            active={location === item.href}
+          />
+        ))}
+      </nav>
+
+      {user && (
+        <div className="border-t border-white/5 px-4 py-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+              style={{ background: "linear-gradient(135deg,#ff2fa6,#ff7a3d)" }}
+            >
+              {user.username.slice(0, 2).toUpperCase()}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[12px] font-semibold text-white truncate">
+                {user.username}
+              </p>
+              <div className="flex items-center gap-1 mt-0.5">
+                <Zap className="w-3 h-3 text-[#e7c64a]" />
+                <span className="text-[11px] text-white/55">
+                  LVL {user.level}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div className="h-1 w-full rounded-full bg-white/8 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-vice-gradient transition-all"
+                style={{ width: `${xpPct}%` }}
+              />
+            </div>
+            <p className="text-[10px] text-white/35 mt-1 text-right">
+              {user.xp.toLocaleString()} XP
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="text-[11px] tracking-[0.12em] text-white/35 hover:text-white/60 transition w-full text-left font-medium uppercase"
+          >
+            Sign Out
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}
