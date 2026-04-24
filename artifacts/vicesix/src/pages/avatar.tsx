@@ -1,0 +1,389 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Bell,
+  Shirt,
+  Glasses,
+  Watch,
+  Backpack,
+  Gem,
+  HardHat,
+  User,
+  Users,
+  Moon,
+  Star,
+  Grid3x3,
+  RefreshCcw,
+  Save,
+} from "lucide-react";
+import heroImg from "@assets/ChatGPT_Image_Apr_23,_2026,_11_40_33_PM_1776989655009.png";
+
+type Option = {
+  id: string;
+  label: string;
+  icon?: React.ReactNode;
+};
+
+const BODY_TYPES: Option[] = [
+  { id: "b1", label: "Slim", icon: <User className="w-5 h-5" /> },
+  { id: "b2", label: "Athletic", icon: <User className="w-5 h-5" /> },
+  { id: "b3", label: "Average", icon: <User className="w-5 h-5" /> },
+  { id: "b4", label: "Bulky", icon: <User className="w-5 h-5" /> },
+  { id: "b5", label: "Heavy", icon: <User className="w-5 h-5" /> },
+];
+
+const OUTFITS: Option[] = [
+  { id: "o1", label: "Vice Track", icon: <Shirt className="w-5 h-5" /> },
+  { id: "o2", label: "Street", icon: <Shirt className="w-5 h-5" /> },
+  { id: "o3", label: "Casual", icon: <Shirt className="w-5 h-5" /> },
+  { id: "o4", label: "Suit", icon: <Shirt className="w-5 h-5" /> },
+  { id: "o5", label: "Tactical", icon: <Shirt className="w-5 h-5" /> },
+];
+
+const ACCESSORIES: Option[] = [
+  { id: "a1", label: "Shades", icon: <Glasses className="w-5 h-5" /> },
+  { id: "a2", label: "Chain", icon: <Gem className="w-5 h-5" /> },
+  { id: "a3", label: "Hat", icon: <HardHat className="w-5 h-5" /> },
+  { id: "a4", label: "Watch", icon: <Watch className="w-5 h-5" /> },
+  { id: "a5", label: "Backpack", icon: <Backpack className="w-5 h-5" /> },
+];
+
+const NEON_COLORS = [
+  { id: "n1", color: "#ff2fa6", name: "Vice Pink" },
+  { id: "n2", color: "#e7c64a", name: "Neon Gold" },
+  { id: "n3", color: "#3ad26b", name: "Toxic Green" },
+  { id: "n4", color: "#ff5b3a", name: "Sunset" },
+  { id: "n5", color: "#3a8bd2", name: "Cobalt" },
+  { id: "n6", color: "#6c4bd4", name: "Ultraviolet" },
+];
+
+function SectionLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="text-[11px] tracking-[0.18em] font-semibold text-white/55 mb-3">
+      {children}
+    </div>
+  );
+}
+
+function OptionTile({
+  active,
+  onClick,
+  children,
+  ariaLabel,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  ariaLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      aria-pressed={active}
+      onClick={onClick}
+      data-active={active}
+      className="swatch-tile group relative h-14 w-full rounded-md flex items-center justify-center text-white/70 hover:text-white transition outline-none"
+    >
+      {children}
+    </button>
+  );
+}
+
+function StatBar({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <div className="flex items-center justify-between text-[11px] mb-1.5">
+        <span className="tracking-[0.18em] text-white/55 font-medium">{label}</span>
+        <span className="text-white/85 font-semibold tabular-nums">{value}</span>
+      </div>
+      <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
+        <div
+          className="h-full rounded-full bg-vice-gradient transition-all duration-500"
+          style={{ width: `${value}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function fmtCountdown(totalSec: number) {
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+export default function AvatarPage() {
+  const [body, setBody] = useState("b5");
+  const [outfit, setOutfit] = useState("o1");
+  const [accessory, setAccessory] = useState("a1");
+  const [neon, setNeon] = useState("n1");
+  const [savedFlash, setSavedFlash] = useState(false);
+  const [seconds, setSeconds] = useState(12 * 3600 + 45 * 60 + 22);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setSeconds((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const accentColor = useMemo(
+    () => NEON_COLORS.find((c) => c.id === neon)?.color ?? "#ff2fa6",
+    [neon]
+  );
+
+  const handleSave = () => {
+    setSavedFlash(true);
+    setTimeout(() => setSavedFlash(false), 1400);
+  };
+
+  const handleReset = () => {
+    setBody("b3");
+    setOutfit("o3");
+    setAccessory("a1");
+    setNeon("n1");
+  };
+
+  return (
+    <div
+      className="relative h-screen w-screen overflow-hidden text-white"
+      style={
+        {
+          // dynamic accent for glows
+          ["--accent-rgb" as string]: accentColor,
+        } as React.CSSProperties
+      }
+    >
+      {/* Background image */}
+      <img
+        src={heroImg}
+        alt="Vice City avatar"
+        className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+        draggable={false}
+      />
+      {/* Vignettes & color wash */}
+      <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/30 to-black/0 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-l from-black/80 via-black/10 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70 pointer-events-none" />
+      <div
+        className="absolute inset-0 pointer-events-none mix-blend-overlay opacity-60"
+        style={{
+          background:
+            "radial-gradient(60% 70% at 30% 50%, rgba(255,47,166,0.18), transparent 60%), radial-gradient(50% 60% at 80% 60%, rgba(255,90,40,0.18), transparent 60%)",
+        }}
+      />
+
+      {/* Top bar */}
+      <header className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-8 py-6">
+        <div className="flex items-center gap-2">
+          <span className="font-extrabold tracking-tight text-xl">
+            VICE<span className="text-vice-gradient">SIX</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            aria-label="Notifications"
+            className="relative w-9 h-9 rounded-full grid place-items-center text-white/80 hover:text-white hover:bg-white/8 transition"
+          >
+            <Bell className="w-[18px] h-[18px]" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#ff2fa6]" />
+          </button>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] tracking-[0.18em] text-white/60 font-semibold">
+              LVL <span className="text-white">12</span>
+            </span>
+            <div className="w-9 h-9 rounded-full overflow-hidden ring-2 ring-[#ff2fa6]/70 vice-glow">
+              <img
+                src={heroImg}
+                alt="profile"
+                className="w-full h-full object-cover"
+                style={{ objectPosition: "60% 18%", transform: "scale(2)" }}
+              />
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Left panel - Customization */}
+      <aside className="absolute top-0 left-0 h-full z-20 w-[420px] max-w-[42vw] panel border-r border-white/5 px-8 pt-24 pb-6 flex flex-col">
+        <div className="flex items-center gap-3 mb-3 text-white/55">
+          <Grid3x3 className="w-3.5 h-3.5" />
+          <span className="h-px w-6 bg-white/30" />
+          <span className="text-[11px] tracking-[0.22em] font-semibold">AVATAR</span>
+        </div>
+
+        <h1 className="font-extrabold leading-none text-[44px] tracking-tight mb-3">
+          YOUR <span className="text-vice-gradient">AVATAR</span>
+        </h1>
+        <p className="text-[13px] leading-relaxed text-white/55 max-w-[300px] mb-7">
+          This is your digital you in Vice City. Customize your look,
+          reps and style. You earn it, you wear it.
+        </p>
+
+        <div className="flex-1 overflow-y-auto scroll-thin pr-1 -mr-2 space-y-6">
+          <section>
+            <SectionLabel>BODY TYPE</SectionLabel>
+            <div className="grid grid-cols-5 gap-2">
+              {BODY_TYPES.map((o) => (
+                <OptionTile
+                  key={o.id}
+                  ariaLabel={o.label}
+                  active={body === o.id}
+                  onClick={() => setBody(o.id)}
+                >
+                  {o.icon}
+                </OptionTile>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <SectionLabel>OUTFIT</SectionLabel>
+            <div className="grid grid-cols-5 gap-2">
+              {OUTFITS.map((o) => (
+                <OptionTile
+                  key={o.id}
+                  ariaLabel={o.label}
+                  active={outfit === o.id}
+                  onClick={() => setOutfit(o.id)}
+                >
+                  {o.icon}
+                </OptionTile>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <SectionLabel>ACCESSORIES</SectionLabel>
+            <div className="grid grid-cols-5 gap-2">
+              {ACCESSORIES.map((o) => (
+                <OptionTile
+                  key={o.id}
+                  ariaLabel={o.label}
+                  active={accessory === o.id}
+                  onClick={() => setAccessory(o.id)}
+                >
+                  {o.icon}
+                </OptionTile>
+              ))}
+            </div>
+          </section>
+
+          <section>
+            <SectionLabel>NEON GLOW</SectionLabel>
+            <div className="grid grid-cols-6 gap-2">
+              {NEON_COLORS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-label={c.name}
+                  aria-pressed={neon === c.id}
+                  onClick={() => setNeon(c.id)}
+                  data-active={neon === c.id}
+                  className="swatch-tile h-11 w-full rounded-md relative overflow-hidden"
+                >
+                  <span
+                    className="absolute inset-1.5 rounded-[4px]"
+                    style={{
+                      background: c.color,
+                      boxShadow: `0 0 14px ${c.color}80, inset 0 0 14px ${c.color}40`,
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className="pt-5 mt-5 flex items-center gap-5">
+          <button
+            type="button"
+            onClick={handleSave}
+            className="bg-vice-gradient text-white text-[12px] tracking-[0.18em] font-bold uppercase px-6 py-3 rounded-md hover:brightness-110 active:scale-[0.98] transition shadow-[0_8px_30px_rgba(255,47,166,0.35)] flex items-center gap-2"
+          >
+            <Save className="w-4 h-4" />
+            {savedFlash ? "Saved" : "Save Avatar"}
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="text-[12px] tracking-[0.18em] font-semibold uppercase text-white/70 hover:text-white transition flex items-center gap-2"
+          >
+            <RefreshCcw className="w-3.5 h-3.5" />
+            Reset
+          </button>
+        </div>
+      </aside>
+
+      {/* Right panel - Reputation */}
+      <aside className="absolute top-28 right-8 z-20 w-[300px] panel border border-white/8 rounded-xl p-5">
+        <div className="flex items-center gap-3 text-[11px] tracking-[0.22em] font-semibold text-white/45 mb-4">
+          <span>REPUTATION</span>
+          <span className="h-px flex-1 bg-white/10" />
+          <span>REPUTATION</span>
+        </div>
+
+        <div className="text-center mb-2">
+          <div className="font-extrabold text-[34px] leading-none text-vice-gradient inline-flex items-center gap-2">
+            ICON
+          </div>
+          <div className="mt-1 inline-flex items-center justify-center w-7 h-7">
+            <Star className="w-5 h-5 text-[#ff2fa6] fill-[#ff2fa6]" />
+          </div>
+        </div>
+
+        <div className="text-center text-[12px] text-white/65 mb-3 font-medium tabular-nums">
+          8,450 / 10,000 XP
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden mb-6">
+          <div
+            className="h-full rounded-full bg-vice-gradient"
+            style={{ width: "84.5%" }}
+          />
+        </div>
+
+        <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
+          STATS
+        </div>
+        <div className="space-y-3 mb-6">
+          <StatBar label="STRENGTH" value={72} />
+          <StatBar label="CREATIVITY" value={88} />
+          <StatBar label="FOCUS" value={65} />
+        </div>
+
+        <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
+          ACTIVE BOOSTS
+        </div>
+        <div className="space-y-2 mb-3">
+          <div className="flex items-center gap-3 rounded-md bg-white/4 border border-white/6 px-3 py-2.5">
+            <div className="w-8 h-8 rounded-md grid place-items-center bg-[#ff2fa6]/15 text-[#ff8ec8]">
+              <Moon className="w-4 h-4" />
+            </div>
+            <div className="leading-tight">
+              <div className="text-[12.5px] font-semibold text-white/90">Night Owl</div>
+              <div className="text-[11px] text-white/55">+10% XP (Evenings)</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-md bg-white/4 border border-white/6 px-3 py-2.5">
+            <div className="w-8 h-8 rounded-md grid place-items-center bg-[#ff7a3d]/15 text-[#ffb38c]">
+              <Users className="w-4 h-4" />
+            </div>
+            <div className="leading-tight">
+              <div className="text-[12.5px] font-semibold text-white/90">Crew Bonus</div>
+              <div className="text-[11px] text-white/55">+5% Gold Earned</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="text-[11px] text-white/45 text-center pt-2 border-t border-white/6">
+          Boosts refresh in{" "}
+          <span className="text-white/80 font-semibold tabular-nums">
+            {fmtCountdown(seconds)}
+          </span>
+        </div>
+      </aside>
+    </div>
+  );
+}
