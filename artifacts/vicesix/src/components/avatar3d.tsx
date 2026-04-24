@@ -20,43 +20,45 @@ function detectWebGL(): boolean {
   }
 }
 
-const TARGET_HEIGHT = 2.4; // world units the model should occupy
+const TARGET_HEIGHT = 2.6; // world units the model should occupy
 
 function Model() {
   const rotator = useRef<THREE.Group>(null!);
   const { scene } = useGLTF(MODEL_URL);
 
-  // Clone, normalize size & center on origin once
-  const normalized = useMemo(() => {
-    const root = scene.clone(true);
-
-    // Cast shadows on all meshes
-    root.traverse((obj) => {
+  const { offset, scale } = useMemo(() => {
+    scene.traverse((obj) => {
       const m = obj as THREE.Mesh;
       if (m.isMesh) {
         m.castShadow = true;
         m.receiveShadow = true;
-        // disable frustum culling so the rotating bounding sphere stays correct
         m.frustumCulled = false;
       }
     });
+    scene.updateMatrixWorld(true);
 
-    // Compute bounding box and uniform-scale to TARGET_HEIGHT, center on origin
-    const box = new THREE.Box3().setFromObject(root);
+    // Measure ONLY the visible mesh geometry — ignore lights/cameras/empties
+    const box = new THREE.Box3();
+    let any = false;
+    scene.traverse((obj) => {
+      const m = obj as THREE.Mesh;
+      if (m.isMesh && m.geometry) {
+        box.expandByObject(m);
+        any = true;
+      }
+    });
+    if (!any) box.setFromObject(scene);
+
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
     box.getCenter(center);
 
-    const scale = TARGET_HEIGHT / Math.max(size.y, 0.0001);
-
-    // Wrap in a group: translate so feet are at y=0, then scale uniformly
-    const wrapper = new THREE.Group();
-    root.position.set(-center.x, -box.min.y, -center.z);
-    wrapper.add(root);
-    wrapper.scale.setScalar(scale);
-
-    return wrapper;
+    const s = size.y > 0.0001 ? TARGET_HEIGHT / size.y : 1;
+    return {
+      offset: [-center.x * s, -center.y * s, -center.z * s] as [number, number, number],
+      scale: s,
+    };
   }, [scene]);
 
   useFrame((_, dt) => {
@@ -64,8 +66,10 @@ function Model() {
   });
 
   return (
-    <group ref={rotator} position={[0, -TARGET_HEIGHT / 2, 0]}>
-      <primitive object={normalized} />
+    <group ref={rotator}>
+      <group position={offset} scale={scale}>
+        <primitive object={scene} />
+      </group>
     </group>
   );
 }
@@ -90,7 +94,7 @@ export default function Avatar3D({ accent }: { accent: string }) {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 0.1, 1.6], fov: 28 }}
+      camera={{ position: [0, 0.0, 4.5], fov: 35 }}
       gl={{ antialias: true, alpha: true, premultipliedAlpha: false, logarithmicDepthBuffer: true }}
       onCreated={({ gl, scene }) => {
         scene.background = null;
@@ -112,7 +116,7 @@ export default function Avatar3D({ accent }: { accent: string }) {
 
       <Suspense fallback={null}>
         <Model />
-        <ContactShadows position={[0, -TARGET_HEIGHT / 2 - 0.01, 0]} opacity={0.55} scale={6} blur={2.6} far={3} />
+        <ContactShadows position={[0, -TARGET_HEIGHT / 2, 0]} opacity={0.55} scale={5} blur={2.6} far={3} />
       </Suspense>
 
       <OrbitControls
