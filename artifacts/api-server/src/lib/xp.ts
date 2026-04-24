@@ -521,6 +521,7 @@ export const PUBLIC_USER_FIELDS = {
   username: usersTable.username,
   gender: usersTable.gender,
   neonColor: usersTable.neonColor,
+  equippedBadge: usersTable.equippedBadge,
   xp: usersTable.xp,
   level: usersTable.level,
   coinBalance: usersTable.coinBalance,

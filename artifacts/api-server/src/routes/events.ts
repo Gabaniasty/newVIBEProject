@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, eventsTable, eventParticipantsTable, usersTable } from "@workspace/db";
-import { eq, and, lte, gte, lt } from "drizzle-orm";
+import { eq, and, lte, gte, lt, isNull } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardCoins } from "../lib/coins.js";
 
@@ -143,14 +143,20 @@ export async function distributeEndedEvents(): Promise<void> {
     );
 
   for (const event of endedEvents) {
-    if (event.coinReward > 0) {
-      const participants = await db
-        .select({ userId: eventParticipantsTable.userId })
-        .from(eventParticipantsTable)
-        .where(eq(eventParticipantsTable.eventId, event.id));
+    const participants = await db
+      .select({ userId: eventParticipantsTable.userId })
+      .from(eventParticipantsTable)
+      .where(eq(eventParticipantsTable.eventId, event.id));
 
-      for (const { userId } of participants) {
+    for (const { userId } of participants) {
+      if (event.coinReward > 0) {
         await awardCoins(userId, "event_reward", event.coinReward);
+      }
+      if (event.type === "countdown") {
+        await db
+          .update(usersTable)
+          .set({ equippedBadge: "countdown_badge" })
+          .where(and(eq(usersTable.id, userId), isNull(usersTable.equippedBadge)));
       }
     }
     await db

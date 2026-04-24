@@ -18,6 +18,7 @@ export const usersTable = pgTable("users", {
   passwordHash: text("password_hash").notNull(),
   gender: text("gender").notNull().default("male"),
   neonColor: text("neon_color").notNull().default("#ff2fa6"),
+  equippedBadge: text("equipped_badge"),
   xp: integer("xp").notNull().default(0),
   level: integer("level").notNull().default(1),
   coinBalance: integer("coin_balance").notNull().default(0),

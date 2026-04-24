@@ -3,6 +3,7 @@ export type PublicUser = {
   username: string;
   gender: "male" | "female";
   neonColor: string;
+  equippedBadge: string | null;
   xp: number;
   level: number;
   coinBalance: number;

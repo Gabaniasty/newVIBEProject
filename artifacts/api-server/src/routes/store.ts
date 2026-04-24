@@ -112,8 +112,15 @@ router.post("/store/purchase/:itemId", requireAuth, async (req, res) => {
       .where(eq(usersTable.id, userId));
   }
 
+  if (item.type === "badge" && meta.badge) {
+    await db
+      .update(usersTable)
+      .set({ equippedBadge: meta.badge })
+      .where(eq(usersTable.id, userId));
+  }
+
   const [updatedUser] = await db
-    .select({ coinBalance: usersTable.coinBalance, neonColor: usersTable.neonColor })
+    .select({ coinBalance: usersTable.coinBalance, neonColor: usersTable.neonColor, equippedBadge: usersTable.equippedBadge })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
@@ -122,6 +129,7 @@ router.post("/store/purchase/:itemId", requireAuth, async (req, res) => {
     success: true,
     coinBalance: updatedUser?.coinBalance ?? 0,
     neonColor: updatedUser?.neonColor,
+    equippedBadge: updatedUser?.equippedBadge ?? null,
   });
 });
 

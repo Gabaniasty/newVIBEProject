@@ -10,6 +10,7 @@ import {
   Flame,
   TrendingUp,
   Clock,
+  Shield,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import heroImg from "@assets/ChatGPT_Image_Apr_23,_2026,_11_40_33_PM_1776989655009.png";
@@ -25,13 +26,20 @@ const GENDERS: { id: Gender; label: string }[] = [
 ];
 
 const NEON_COLORS = [
-  { id: "n1", color: "#ff2fa6", name: "Vice Pink" },
-  { id: "n2", color: "#e7c64a", name: "Neon Gold" },
-  { id: "n3", color: "#3ad26b", name: "Toxic Green" },
-  { id: "n4", color: "#ff5b3a", name: "Sunset" },
-  { id: "n5", color: "#3a8bd2", name: "Cobalt" },
-  { id: "n6", color: "#6c4bd4", name: "Ultraviolet" },
+  { color: "#ff2fa6", name: "Vice Pink" },
+  { color: "#e7c64a", name: "Neon Gold" },
+  { color: "#3ad26b", name: "Toxic Green" },
+  { color: "#ff5b3a", name: "Sunset" },
+  { color: "#3a8bd2", name: "Cobalt" },
+  { color: "#6c4bd4", name: "Ultraviolet" },
 ];
+
+const BADGE_META: Record<string, { label: string; color: string }> = {
+  neon_frame: { label: "Neon Frame", color: "#ff2fa6" },
+  gold_frame: { label: "Gold Frame", color: "#e7c64a" },
+  vice_crown: { label: "Vice Crown", color: "#bf00ff" },
+  countdown_badge: { label: "Countdown OG", color: "#ff6b00" },
+};
 
 const BOOST_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   night_owl: Moon,
@@ -167,17 +175,14 @@ export default function AvatarPage() {
   const queryClient = useQueryClient();
 
   const [gender, setGender] = useState<Gender>((user?.gender as Gender) ?? "male");
-  const [neon, setNeon] = useState(
-    () => NEON_COLORS.find((c) => c.color === user?.neonColor)?.id ?? "n1"
-  );
+  const [selectedColor, setSelectedColor] = useState<string>(user?.neonColor ?? "#ff2fa6");
   const [savedFlash, setSavedFlash] = useState(false);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
     if (user) {
       setGender((user.gender as Gender) ?? "male");
-      const found = NEON_COLORS.find((c) => c.color === user.neonColor);
-      if (found) setNeon(found.id);
+      setSelectedColor(user.neonColor ?? "#ff2fa6");
     }
   }, [user?.id]);
 
@@ -201,12 +206,26 @@ export default function AvatarPage() {
     enabled: !!user,
   });
 
+  const { data: storeData } = useQuery({
+    queryKey: ["store-items"],
+    queryFn: api.getStoreItems,
+    enabled: !!user,
+  });
+
   const activeBoosts = boostsData?.boosts ?? [];
 
-  const accentColor = useMemo(
-    () => NEON_COLORS.find((c) => c.id === neon)?.color ?? "#ff2fa6",
-    [neon]
-  );
+  const availableColors = useMemo(() => {
+    const purchased = (storeData?.items ?? [])
+      .filter((i) => i.type === "cosmetic" && i.owned && typeof i.metadata.neonColor === "string")
+      .map((i) => ({ color: i.metadata.neonColor as string, name: i.name }));
+    const combined = [...NEON_COLORS];
+    for (const pc of purchased) {
+      if (!combined.find((c) => c.color === pc.color)) combined.push(pc);
+    }
+    return combined;
+  }, [storeData]);
+
+  const accentColor = selectedColor;
 
   const level = liveUser?.level ?? 1;
   const totalXp = liveUser?.xp ?? 0;
@@ -218,7 +237,7 @@ export default function AvatarPage() {
   const rankTitle = getRankTitle(level);
 
   const { mutate: saveCharacter, isPending: isSaving } = useMutation({
-    mutationFn: () => api.saveCharacter({ gender, neonColor: accentColor }),
+    mutationFn: () => api.saveCharacter({ gender, neonColor: selectedColor }),
     onSuccess: ({ user: updated }) => {
       queryClient.setQueryData(["me"], updated);
       setSavedFlash(true);
@@ -228,8 +247,7 @@ export default function AvatarPage() {
 
   const handleReset = () => {
     setGender((user?.gender as Gender) ?? "male");
-    const found = NEON_COLORS.find((c) => c.color === user?.neonColor);
-    setNeon(found?.id ?? "n1");
+    setSelectedColor(user?.neonColor ?? "#ff2fa6");
   };
 
   return (
@@ -310,14 +328,14 @@ export default function AvatarPage() {
           <section>
             <SectionLabel>NEON GLOW</SectionLabel>
             <div className="grid grid-cols-6 gap-2">
-              {NEON_COLORS.map((c) => (
+              {availableColors.map((c) => (
                 <button
-                  key={c.id}
+                  key={c.color}
                   type="button"
                   aria-label={c.name}
-                  aria-pressed={neon === c.id}
-                  onClick={() => setNeon(c.id)}
-                  data-active={neon === c.id}
+                  aria-pressed={selectedColor === c.color}
+                  onClick={() => setSelectedColor(c.color)}
+                  data-active={selectedColor === c.color}
                   className="swatch-tile h-11 w-full rounded-md relative overflow-hidden"
                 >
                   <span
@@ -412,6 +430,19 @@ export default function AvatarPage() {
               ))}
             </div>
           )}
+
+          {liveUser?.equippedBadge && (() => {
+            const badge = BADGE_META[liveUser.equippedBadge] ?? { label: liveUser.equippedBadge, color: accentColor };
+            return (
+              <div className="flex items-center gap-3 rounded-md border px-3 py-2 mb-4" style={{ borderColor: `${badge.color}55`, background: `${badge.color}12` }}>
+                <Shield className="w-4 h-4 shrink-0" style={{ color: badge.color }} />
+                <div className="flex-1 leading-tight">
+                  <div className="text-[10px] tracking-[0.18em] text-white/40">EQUIPPED BADGE</div>
+                  <div className="text-[12px] font-semibold" style={{ color: badge.color }}>{badge.label}</div>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
             ACTIVE BOOSTS
