@@ -3,11 +3,21 @@ import { z } from "zod";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
+import { checkAndUpdateStreak, PUBLIC_USER_FIELDS } from "../lib/xp.js";
 
 const router = Router();
 
-router.get("/me", requireAuth, (req, res) => {
-  res.json({ user: req.user });
+router.get("/me", requireAuth, async (req, res) => {
+  const user = req.user!;
+  await checkAndUpdateStreak(user.id, user.gender);
+
+  const [fresh] = await db
+    .select(PUBLIC_USER_FIELDS)
+    .from(usersTable)
+    .where(eq(usersTable.id, user.id))
+    .limit(1);
+
+  res.json({ user: fresh ?? user });
 });
 
 const characterSchema = z.object({
@@ -36,15 +46,7 @@ router.patch("/me/character", requireAuth, async (req, res) => {
     .update(usersTable)
     .set(updates)
     .where(eq(usersTable.id, req.user!.id))
-    .returning({
-      id: usersTable.id,
-      username: usersTable.username,
-      gender: usersTable.gender,
-      neonColor: usersTable.neonColor,
-      xp: usersTable.xp,
-      level: usersTable.level,
-      createdAt: usersTable.createdAt,
-    });
+    .returning(PUBLIC_USER_FIELDS);
 
   res.json({ user: updated });
 });

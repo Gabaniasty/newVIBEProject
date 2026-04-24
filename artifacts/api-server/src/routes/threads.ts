@@ -6,10 +6,10 @@ import {
   threadsTable,
   commentsTable,
   votesTable,
-  xpEventsTable,
 } from "@workspace/db";
 import { eq, desc, asc, and, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
+import { awardXp } from "../lib/xp.js";
 
 const router = Router();
 
@@ -107,18 +107,14 @@ router.post("/threads", requireAuth, async (req, res) => {
   }
   const { title, category, body } = parsed.data;
   const userId = req.user!.id;
+  const gender = req.user!.gender;
 
   const [thread] = await db
     .insert(threadsTable)
     .values({ authorId: userId, title, category, body })
     .returning();
 
-  await db.insert(xpEventsTable).values({
-    userId,
-    type: "thread_created",
-    targetId: thread.id,
-    amount: 50,
-  });
+  await awardXp({ userId, baseAmount: 20, eventType: "thread", targetId: thread.id, gender });
 
   res.status(201).json({
     thread: {
@@ -205,6 +201,7 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
 
   const { body, parentId } = parsed.data;
   const userId = req.user!.id;
+  const gender = req.user!.gender;
 
   const result = await db.transaction(async (tx) => {
     const [thread] = await tx
@@ -237,13 +234,6 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
       .set({ commentCount: sql`${threadsTable.commentCount} + 1` })
       .where(eq(threadsTable.id, threadId));
 
-    await tx.insert(xpEventsTable).values({
-      userId,
-      type: "comment_created",
-      targetId: comment.id,
-      amount: 20,
-    });
-
     return { comment } as const;
   });
 
@@ -252,25 +242,27 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
     return;
   }
 
+  await awardXp({ userId, baseAmount: 8, eventType: "comment", targetId: result.comment.id, gender });
+
   res.status(201).json({
     comment: { ...result.comment, authorUsername: req.user!.username, userVote: null, replies: [] },
   });
 });
 
 async function handleVote(
-  userId: string,
+  voterId: string,
   targetType: "thread" | "comment",
   targetId: string,
   value: 1 | -1 | 0,
   res: import("express").Response,
 ) {
-  const { newScore, effectiveValue } = await db.transaction(async (tx) => {
+  const { newScore, effectiveValue, authorId, authorGender } = await db.transaction(async (tx) => {
     const [existing] = await tx
       .select()
       .from(votesTable)
       .where(
         and(
-          eq(votesTable.userId, userId),
+          eq(votesTable.userId, voterId),
           eq(votesTable.targetType, targetType),
           eq(votesTable.targetId, targetId),
         ),
@@ -287,7 +279,7 @@ async function handleVote(
         .delete(votesTable)
         .where(
           and(
-            eq(votesTable.userId, userId),
+            eq(votesTable.userId, voterId),
             eq(votesTable.targetType, targetType),
             eq(votesTable.targetId, targetId),
           ),
@@ -295,7 +287,7 @@ async function handleVote(
     } else {
       await tx
         .insert(votesTable)
-        .values({ userId, targetType, targetId, value: effectiveValue })
+        .values({ userId: voterId, targetType, targetId, value: effectiveValue })
         .onConflictDoUpdate({
           target: [votesTable.userId, votesTable.targetType, votesTable.targetId],
           set: { value: effectiveValue },
@@ -303,21 +295,35 @@ async function handleVote(
     }
 
     let newScore = 0;
+    let authorId: string | null = null;
+    let authorGender = "male";
+
     if (delta !== 0) {
       if (targetType === "thread") {
         const [row] = await tx
           .update(threadsTable)
           .set({ score: sql`${threadsTable.score} + ${delta}` })
           .where(eq(threadsTable.id, targetId))
-          .returning({ score: threadsTable.score });
+          .returning({ score: threadsTable.score, authorId: threadsTable.authorId });
         newScore = row?.score ?? 0;
+        authorId = row?.authorId ?? null;
       } else {
         const [row] = await tx
           .update(commentsTable)
           .set({ score: sql`${commentsTable.score} + ${delta}` })
           .where(eq(commentsTable.id, targetId))
-          .returning({ score: commentsTable.score });
+          .returning({ score: commentsTable.score, authorId: commentsTable.authorId });
         newScore = row?.score ?? 0;
+        authorId = row?.authorId ?? null;
+      }
+
+      if (authorId) {
+        const [author] = await tx
+          .select({ gender: usersTable.gender })
+          .from(usersTable)
+          .where(eq(usersTable.id, authorId))
+          .limit(1);
+        authorGender = author?.gender ?? "male";
       }
     } else {
       if (targetType === "thread") {
@@ -337,8 +343,18 @@ async function handleVote(
       }
     }
 
-    return { newScore, effectiveValue };
+    return { newScore, effectiveValue, authorId, authorGender };
   });
+
+  if (effectiveValue === 1 && authorId && authorId !== voterId) {
+    await awardXp({
+      userId: authorId,
+      baseAmount: 5,
+      eventType: "vote",
+      targetId,
+      gender: authorGender,
+    });
+  }
 
   res.json({ score: newScore, userVote: effectiveValue || null });
 }

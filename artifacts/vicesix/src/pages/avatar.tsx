@@ -6,11 +6,12 @@ import {
   Grid3x3,
   RefreshCcw,
   Save,
-  Sun,
-  Sparkles,
+  Zap,
   Flame,
+  TrendingUp,
+  Clock,
 } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import heroImg from "@assets/ChatGPT_Image_Apr_23,_2026,_11_40_33_PM_1776989655009.png";
 import Avatar3D from "@/components/avatar3d";
 import { useAuth } from "@/contexts/auth-context";
@@ -23,87 +24,6 @@ const GENDERS: { id: Gender; label: string }[] = [
   { id: "female", label: "Female" },
 ];
 
-type Boost = {
-  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
-  iconBg: string;
-  iconColor: string;
-  title: string;
-  desc: string;
-};
-
-type Profile = {
-  codename: string;
-  rank: string;
-  xp: number;
-  xpMax: number;
-  stats: { label: string; value: number }[];
-  boosts: Boost[];
-};
-
-const PROFILES: Record<Gender, Profile> = {
-  male: {
-    codename: "VICE KING",
-    rank: "ICON",
-    xp: 8450,
-    xpMax: 10000,
-    stats: [
-      { label: "STRENGTH", value: 82 },
-      { label: "CREATIVITY", value: 71 },
-      { label: "FOCUS", value: 78 },
-    ],
-    boosts: [
-      {
-        icon: Moon,
-        iconBg: "bg-[#ff2fa6]/15",
-        iconColor: "text-[#ff8ec8]",
-        title: "Night Owl",
-        desc: "+10% XP (Evenings)",
-      },
-      {
-        icon: Users,
-        iconBg: "bg-[#ff7a3d]/15",
-        iconColor: "text-[#ffb38c]",
-        title: "Crew Bonus",
-        desc: "+5% Gold Earned",
-      },
-    ],
-  },
-  female: {
-    codename: "BEIGE MUSE",
-    rank: "MUSE",
-    xp: 9120,
-    xpMax: 10000,
-    stats: [
-      { label: "AGILITY", value: 88 },
-      { label: "STYLE", value: 92 },
-      { label: "CHARISMA", value: 84 },
-    ],
-    boosts: [
-      {
-        icon: Sun,
-        iconBg: "bg-[#e7c64a]/15",
-        iconColor: "text-[#ffd76b]",
-        title: "Golden Hour",
-        desc: "+12% XP (Daytime)",
-      },
-      {
-        icon: Sparkles,
-        iconBg: "bg-[#ff2fa6]/15",
-        iconColor: "text-[#ff8ec8]",
-        title: "Trendsetter",
-        desc: "+8% Style Drops",
-      },
-      {
-        icon: Flame,
-        iconBg: "bg-[#ff7a3d]/15",
-        iconColor: "text-[#ffb38c]",
-        title: "Solo Run",
-        desc: "+6% Gold Solo",
-      },
-    ],
-  },
-};
-
 const NEON_COLORS = [
   { id: "n1", color: "#ff2fa6", name: "Vice Pink" },
   { id: "n2", color: "#e7c64a", name: "Neon Gold" },
@@ -113,13 +33,48 @@ const NEON_COLORS = [
   { id: "n6", color: "#6c4bd4", name: "Ultraviolet" },
 ];
 
-function AvatarStage({
-  gender,
-  accent,
-}: {
-  gender: Gender;
-  accent: string;
-}) {
+const BOOST_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
+  night_owl: Moon,
+  rapid_poster: Zap,
+  crowd_favorite: Star,
+  streak_multiplier: Flame,
+  hype_mode: TrendingUp,
+  default: Users,
+};
+
+const BOOST_COLORS: Record<string, { bg: string; color: string }> = {
+  night_owl: { bg: "bg-[#ff2fa6]/15", color: "text-[#ff8ec8]" },
+  rapid_poster: { bg: "bg-[#e7c64a]/15", color: "text-[#ffd76b]" },
+  crowd_favorite: { bg: "bg-[#3ad26b]/15", color: "text-[#6ee8a0]" },
+  streak_multiplier: { bg: "bg-[#ff7a3d]/15", color: "text-[#ffb38c]" },
+  hype_mode: { bg: "bg-[#6c4bd4]/15", color: "text-[#b090f8]" },
+  default: { bg: "bg-white/8", color: "text-white/60" },
+};
+
+function getRankTitle(level: number): string {
+  if (level <= 5) return "Street Rookie";
+  if (level <= 10) return "Hustler";
+  if (level <= 18) return "Wheelman";
+  if (level <= 28) return "Shot Caller";
+  if (level <= 40) return "Mastermind";
+  if (level <= 55) return "Kingpin";
+  return "Vice Legend";
+}
+
+function xpForLevel(level: number): number {
+  return level <= 1 ? 0 : (level - 1) * level * 50;
+}
+
+function fmtCountdown(expiresAt: string): string {
+  const ms = new Date(expiresAt).getTime() - Date.now();
+  if (ms <= 0) return "Expired";
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+}
+
+function AvatarStage({ gender, accent }: { gender: Gender; accent: string }) {
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center pl-[420px] pr-[340px] pointer-events-none">
       <div className="relative flex flex-col items-center">
@@ -131,22 +86,12 @@ function AvatarStage({
           className="absolute inset-0 -m-10 rounded-[40px] opacity-40 blur-3xl"
           style={{ background: `radial-gradient(closest-side, ${accent}66, transparent)` }}
         />
-
-        <div
-          className="relative pointer-events-auto"
-          style={{ width: 640, height: 760 }}
-        >
+        <div className="relative pointer-events-auto" style={{ width: 640, height: 760 }}>
           <Avatar3D accent={accent} gender={gender} />
         </div>
-
         <div className="mt-6 text-center pointer-events-auto">
-          <div className="text-[10px] tracking-[0.3em] text-white/45 mb-1.5">
-            CURRENT BUILD
-          </div>
-          <div
-            className="text-[13px] tracking-[0.18em] font-semibold"
-            style={{ color: accent }}
-          >
+          <div className="text-[10px] tracking-[0.3em] text-white/45 mb-1.5">CURRENT BUILD</div>
+          <div className="text-[13px] tracking-[0.18em] font-semibold" style={{ color: accent }}>
             {gender === "male" ? "Male" : "Female"}
           </div>
         </div>
@@ -184,48 +129,22 @@ function GenderTile({
       onClick={onClick}
       data-active={active}
       className="swatch-tile group relative h-28 w-full rounded-md flex flex-col items-center justify-center gap-2 text-white/75 hover:text-white transition outline-none"
-      style={
-        active
-          ? {
-              boxShadow: `inset 0 0 0 1px ${accent}aa, 0 0 24px ${accent}33`,
-            }
-          : undefined
-      }
+      style={active ? { boxShadow: `inset 0 0 0 1px ${accent}aa, 0 0 24px ${accent}33` } : undefined}
     >
       <GenderIcon variant={variant} active={active} accent={accent} />
-      <span className="text-[12px] tracking-[0.18em] font-semibold uppercase">
-        {label}
-      </span>
+      <span className="text-[12px] tracking-[0.18em] font-semibold uppercase">{label}</span>
     </button>
   );
 }
 
-function GenderIcon({
-  variant,
-  active,
-  accent,
-}: {
-  variant: Gender;
-  active: boolean;
-  accent: string;
-}) {
+function GenderIcon({ variant, active, accent }: { variant: Gender; active: boolean; accent: string }) {
   const stroke = active ? accent : "rgba(255,255,255,0.7)";
   if (variant === "male") {
     return (
       <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
         <circle cx="20" cy="11" r="5.5" stroke={stroke} strokeWidth="2" />
-        <path
-          d="M9 33c0-6 5-10 11-10s11 4 11 10"
-          stroke={stroke}
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M14 33v-3M26 33v-3"
-          stroke={stroke}
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
+        <path d="M9 33c0-6 5-10 11-10s11 4 11 10" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
+        <path d="M14 33v-3M26 33v-3" stroke={stroke} strokeWidth="2" strokeLinecap="round" />
       </svg>
     );
   }
@@ -243,30 +162,6 @@ function GenderIcon({
   );
 }
 
-function StatBar({ label, value }: { label: string; value: number }) {
-  return (
-    <div>
-      <div className="flex items-center justify-between text-[11px] mb-1.5">
-        <span className="tracking-[0.18em] text-white/55 font-medium">{label}</span>
-        <span className="text-white/85 font-semibold tabular-nums">{value}</span>
-      </div>
-      <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-        <div
-          className="h-full rounded-full bg-vice-gradient transition-all duration-500"
-          style={{ width: `${value}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function fmtCountdown(totalSec: number) {
-  const h = Math.floor(totalSec / 3600);
-  const m = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
 export default function AvatarPage() {
   const { user, logout } = useAuth();
   const queryClient = useQueryClient();
@@ -276,7 +171,7 @@ export default function AvatarPage() {
     () => NEON_COLORS.find((c) => c.color === user?.neonColor)?.id ?? "n1"
   );
   const [savedFlash, setSavedFlash] = useState(false);
-  const [seconds, setSeconds] = useState(12 * 3600 + 45 * 60 + 22);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     if (user) {
@@ -287,32 +182,49 @@ export default function AvatarPage() {
   }, [user?.id]);
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setSeconds((s) => (s > 0 ? s - 1 : 0));
-    }, 1000);
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, []);
+
+  const { data: meData } = useQuery({
+    queryKey: ["me"],
+    queryFn: api.getMe,
+    refetchInterval: 30000,
+    enabled: !!user,
+  });
+
+  const { data: boostsData } = useQuery({
+    queryKey: ["boosts"],
+    queryFn: api.getBoosts,
+    refetchInterval: 30000,
+    enabled: !!user,
+  });
+
+  const liveUser = meData?.user ?? user;
+  const activeBoosts = boostsData?.boosts ?? [];
 
   const accentColor = useMemo(
     () => NEON_COLORS.find((c) => c.id === neon)?.color ?? "#ff2fa6",
     [neon]
   );
 
-  const profile = PROFILES[gender];
+  const level = liveUser?.level ?? 1;
+  const totalXp = liveUser?.xp ?? 0;
+  const floor = xpForLevel(level);
+  const ceiling = xpForLevel(level + 1);
+  const xpCurrent = totalXp - floor;
+  const xpNeeded = ceiling - floor;
+  const xpPct = Math.min(100, Math.round((xpCurrent / xpNeeded) * 100));
+  const rankTitle = getRankTitle(level);
 
   const { mutate: saveCharacter, isPending: isSaving } = useMutation({
-    mutationFn: () =>
-      api.saveCharacter({ gender, neonColor: accentColor }),
+    mutationFn: () => api.saveCharacter({ gender, neonColor: accentColor }),
     onSuccess: ({ user: updated }) => {
-      queryClient.setQueryData(["me"], updated);
+      queryClient.setQueryData(["me"], { user: updated });
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1400);
     },
   });
-
-  const handleSave = () => {
-    saveCharacter();
-  };
 
   const handleReset = () => {
     setGender((user?.gender as Gender) ?? "male");
@@ -323,11 +235,7 @@ export default function AvatarPage() {
   return (
     <div
       className="relative h-screen w-screen overflow-hidden text-white"
-      style={
-        {
-          ["--accent-rgb" as string]: accentColor,
-        } as React.CSSProperties
-      }
+      style={{ ["--accent-rgb" as string]: accentColor } as React.CSSProperties}
     >
       <img
         src={heroImg}
@@ -356,9 +264,7 @@ export default function AvatarPage() {
         </div>
         {user && (
           <div className="flex items-center gap-4">
-            <span className="text-[12px] tracking-[0.12em] text-white/55">
-              {user.username}
-            </span>
+            <span className="text-[12px] tracking-[0.12em] text-white/55">{user.username}</span>
             <button
               type="button"
               onClick={() => logout()}
@@ -381,8 +287,7 @@ export default function AvatarPage() {
           YOUR <span className="text-vice-gradient">AVATAR</span>
         </h1>
         <p className="text-[13px] leading-relaxed text-white/55 max-w-[300px] mb-7">
-          This is your digital you in Vice City. Pick your character
-          and accent — own your style.
+          This is your digital you in Vice City. Pick your character and accent — own your style.
         </p>
 
         <div className="flex-1 overflow-y-auto scroll-thin pr-1 -mr-2 space-y-6">
@@ -431,7 +336,7 @@ export default function AvatarPage() {
         <div className="pt-5 mt-5 flex items-center gap-5">
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => saveCharacter()}
             disabled={isSaving}
             className="bg-vice-gradient text-white text-[12px] tracking-[0.18em] font-bold uppercase px-6 py-3 rounded-md hover:brightness-110 active:scale-[0.98] transition shadow-[0_8px_30px_rgba(255,47,166,0.35)] flex items-center gap-2 disabled:opacity-60"
           >
@@ -456,81 +361,88 @@ export default function AvatarPage() {
           <span>PROFILE</span>
         </div>
 
-        <div
-          key={gender}
-          className="animate-[fadeUp_320ms_ease-out]"
-          style={
-            { ["--accent" as string]: accentColor } as React.CSSProperties
-          }
-        >
+        <div key={gender} className="animate-[fadeUp_320ms_ease-out]" style={{ ["--accent" as string]: accentColor } as React.CSSProperties}>
           <div className="text-center mb-1">
-            <div className="text-[10px] tracking-[0.32em] text-white/45 mb-1.5">
-              CODENAME
-            </div>
-            <div className="font-extrabold text-[28px] leading-none text-vice-gradient">
-              {profile.codename}
+            <div className="text-[10px] tracking-[0.32em] text-white/45 mb-1.5">RANK</div>
+            <div className="font-extrabold text-[24px] leading-none text-vice-gradient">
+              {rankTitle.toUpperCase()}
             </div>
             <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] tracking-[0.22em] font-semibold text-white/85">
-              <Star
-                className="w-3.5 h-3.5"
-                style={{ color: accentColor, fill: accentColor }}
-              />
-              {profile.rank}
+              <Star className="w-3.5 h-3.5" style={{ color: accentColor, fill: accentColor }} />
+              LEVEL {level}
             </div>
           </div>
 
-          <div className="text-center text-[12px] text-white/65 mt-3 mb-2 font-medium tabular-nums">
-            {profile.xp.toLocaleString()} / {profile.xpMax.toLocaleString()} XP
+          <div className="text-center text-[12px] text-white/65 mt-3 mb-1 font-medium tabular-nums">
+            {xpCurrent.toLocaleString()} / {xpNeeded.toLocaleString()} XP
           </div>
-          <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden mb-6">
+          <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden mb-1">
             <div
               className="h-full rounded-full bg-vice-gradient transition-all duration-500"
-              style={{ width: `${(profile.xp / profile.xpMax) * 100}%` }}
+              style={{ width: `${xpPct}%` }}
             />
           </div>
+          <p className="text-[10px] text-white/30 text-right mb-5 tabular-nums">
+            {totalXp.toLocaleString()} total XP
+          </p>
 
-          <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
-            STATS
-          </div>
-          <div className="space-y-3 mb-6">
-            {profile.stats.map((s) => (
-              <StatBar key={s.label} label={s.label} value={s.value} />
-            ))}
-          </div>
+          {liveUser && (
+            <div className="grid grid-cols-3 gap-2 mb-5">
+              {[
+                { label: "REP", value: liveUser.reputation },
+                { label: "INFL", value: liveUser.influence },
+                { label: "CRED", value: liveUser.credibility },
+              ].map((s) => (
+                <div key={s.label} className="text-center p-2 rounded-md bg-white/4 border border-white/5">
+                  <div className="text-[10px] tracking-[0.18em] text-white/40 mb-0.5">{s.label}</div>
+                  <div className="text-[14px] font-bold text-white/85 tabular-nums">{s.value}</div>
+                </div>
+              ))}
+            </div>
+          )}
 
           <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
             ACTIVE BOOSTS
           </div>
-          <div className="space-y-2 mb-3">
-            {profile.boosts.map((b) => {
-              const Icon = b.icon;
-              return (
-                <div
-                  key={b.title}
-                  className="flex items-center gap-3 rounded-md bg-white/4 border border-white/6 px-3 py-2.5"
-                >
+          {activeBoosts.length === 0 ? (
+            <p className="text-[11px] text-white/30 text-center py-2 mb-3">No active boosts</p>
+          ) : (
+            <div className="space-y-2 mb-3">
+              {activeBoosts.map((b) => {
+                const Icon = BOOST_ICONS[b.type] ?? BOOST_ICONS.default;
+                const colors = BOOST_COLORS[b.type] ?? BOOST_COLORS.default;
+                void tick;
+                return (
                   <div
-                    className={`w-8 h-8 rounded-md grid place-items-center ${b.iconBg} ${b.iconColor}`}
+                    key={b.id}
+                    className="flex items-center gap-3 rounded-md bg-white/4 border border-white/6 px-3 py-2.5"
                   >
-                    <Icon className="w-4 h-4" />
-                  </div>
-                  <div className="leading-tight">
-                    <div className="text-[12.5px] font-semibold text-white/90">
-                      {b.title}
+                    <div className={`w-8 h-8 rounded-md grid place-items-center ${colors.bg} ${colors.color}`}>
+                      <Icon className="w-4 h-4" />
                     </div>
-                    <div className="text-[11px] text-white/55">{b.desc}</div>
+                    <div className="flex-1 leading-tight">
+                      <div className="text-[12px] font-semibold text-white/90">{b.label}</div>
+                      <div className="text-[10px] text-white/50">{b.desc}</div>
+                    </div>
+                    <div className="flex items-center gap-1 text-white/30">
+                      <Clock className="w-2.5 h-2.5" />
+                      <span className="text-[10px] tabular-nums">{fmtCountdown(b.expiresAt)}</span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
 
-          <div className="text-[11px] text-white/45 text-center pt-2 border-t border-white/6">
-            Boosts refresh in{" "}
-            <span className="text-white/80 font-semibold tabular-nums">
-              {fmtCountdown(seconds)}
-            </span>
-          </div>
+          {liveUser && (
+            <div className="flex items-center justify-center gap-4 pt-2 border-t border-white/6 text-[10px] text-white/30">
+              <span className="tabular-nums">{liveUser.threadCount} threads</span>
+              <span className="w-px h-3 bg-white/15" />
+              <span className="tabular-nums">{liveUser.commentCount} comments</span>
+              <span className="w-px h-3 bg-white/15" />
+              <span className="tabular-nums">{liveUser.dailyStreak ?? 0}d streak</span>
+            </div>
+          )}
         </div>
       </aside>
     </div>

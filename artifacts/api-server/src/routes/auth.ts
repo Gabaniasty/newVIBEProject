@@ -4,6 +4,11 @@ import { randomUUID } from "node:crypto";
 import { db, usersTable, sessionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import {
+  activateStarterBoost,
+  checkAndUpdateStreak,
+  PUBLIC_USER_FIELDS,
+} from "../lib/xp.js";
 
 const router = Router();
 
@@ -56,18 +61,21 @@ router.post("/auth/signup", async (req, res) => {
   const passwordHash = await bcrypt.hash(password, 12);
   const lowerUsername = username.toLowerCase();
 
+  const today = new Date().toISOString().slice(0, 10);
+
   const [user] = await db
     .insert(usersTable)
-    .values({ username: lowerUsername, passwordHash, gender, neonColor })
-    .returning({
-      id: usersTable.id,
-      username: usersTable.username,
-      gender: usersTable.gender,
-      neonColor: usersTable.neonColor,
-      xp: usersTable.xp,
-      level: usersTable.level,
-      createdAt: usersTable.createdAt,
-    });
+    .values({
+      username: lowerUsername,
+      passwordHash,
+      gender,
+      neonColor,
+      dailyStreak: 1,
+      lastActiveDate: today,
+    })
+    .returning(PUBLIC_USER_FIELDS);
+
+  await activateStarterBoost(user.id);
 
   const token = randomUUID();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
@@ -103,24 +111,21 @@ router.post("/auth/login", async (req, res) => {
     return;
   }
 
+  await checkAndUpdateStreak(row.id, row.gender);
+
   const token = randomUUID();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
   await db.insert(sessionsTable).values({ id: token, userId: row.id, expiresAt });
 
   setSessionCookie(res, token);
 
-  const { passwordHash: _ph, ...user } = row;
-  res.json({
-    user: {
-      id: user.id,
-      username: user.username,
-      gender: user.gender,
-      neonColor: user.neonColor,
-      xp: user.xp,
-      level: user.level,
-      createdAt: user.createdAt,
-    },
-  });
+  const [user] = await db
+    .select(PUBLIC_USER_FIELDS)
+    .from(usersTable)
+    .where(eq(usersTable.id, row.id))
+    .limit(1);
+
+  res.json({ user });
 });
 
 router.post("/auth/logout", async (req, res) => {

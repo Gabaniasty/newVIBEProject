@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from "express";
 import { db, sessionsTable, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import type { PublicUser } from "@workspace/db";
+import { PUBLIC_USER_FIELDS } from "../lib/xp.js";
 
 declare global {
   namespace Express {
@@ -36,15 +37,7 @@ export async function requireAuth(
   }
 
   const [user] = await db
-    .select({
-      id: usersTable.id,
-      username: usersTable.username,
-      gender: usersTable.gender,
-      neonColor: usersTable.neonColor,
-      xp: usersTable.xp,
-      level: usersTable.level,
-      createdAt: usersTable.createdAt,
-    })
+    .select(PUBLIC_USER_FIELDS)
     .from(usersTable)
     .where(eq(usersTable.id, session.userId))
     .limit(1);

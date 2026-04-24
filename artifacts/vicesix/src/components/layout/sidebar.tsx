@@ -1,6 +1,8 @@
 import { useLocation, Link } from "wouter";
 import { Flame, Users, Trophy, User, Zap, Tag } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
 
 type NavItem = {
   label: string;
@@ -16,6 +18,20 @@ const NAV: NavItem[] = [
   { label: "Leaderboard", icon: Trophy, href: "/leaderboard", disabled: true },
   { label: "Profile", icon: User, href: "/avatar" },
 ];
+
+function getRankTitle(level: number): string {
+  if (level <= 5) return "Street Rookie";
+  if (level <= 10) return "Hustler";
+  if (level <= 18) return "Wheelman";
+  if (level <= 28) return "Shot Caller";
+  if (level <= 40) return "Mastermind";
+  if (level <= 55) return "Kingpin";
+  return "Vice Legend";
+}
+
+function xpForLevel(level: number): number {
+  return level <= 1 ? 0 : (level - 1) * level * 50;
+}
 
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
@@ -62,9 +78,21 @@ export default function Sidebar() {
   const { user, logout } = useAuth();
   const [location] = useLocation();
 
-  const xpPct = user
-    ? Math.min(100, Math.round((user.xp / (user.level * 1000)) * 100))
-    : 0;
+  const { data: meData } = useQuery({
+    queryKey: ["me"],
+    queryFn: api.getMe,
+    refetchInterval: 30000,
+    enabled: !!user,
+  });
+
+  const liveUser = meData?.user ?? user;
+
+  const level = liveUser?.level ?? 1;
+  const xp = liveUser?.xp ?? 0;
+  const floor = xpForLevel(level);
+  const ceiling = xpForLevel(level + 1);
+  const xpPct = Math.min(100, Math.round(((xp - floor) / (ceiling - floor)) * 100));
+  const rankTitle = getRankTitle(level);
 
   return (
     <aside className="w-[220px] shrink-0 flex flex-col panel border-r border-white/8 overflow-hidden">
@@ -93,23 +121,23 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {user && (
+      {liveUser && (
         <div className="border-t border-white/5 px-4 py-4 space-y-3">
           <div className="flex items-center gap-3">
             <div
               className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
-              style={{ background: "linear-gradient(135deg,#ff2fa6,#ff7a3d)" }}
+              style={{ background: `linear-gradient(135deg, ${liveUser.neonColor ?? "#ff2fa6"}, #ff7a3d)` }}
             >
-              {user.username.slice(0, 2).toUpperCase()}
+              {liveUser.username.slice(0, 2).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[12px] font-semibold text-white truncate">
-                {user.username}
+                {liveUser.username}
               </p>
-              <div className="flex items-center gap-1 mt-0.5">
-                <Zap className="w-3 h-3 text-[#e7c64a]" />
-                <span className="text-[11px] text-white/55">
-                  LVL {user.level}
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <Zap className="w-2.5 h-2.5 text-[#e7c64a]" />
+                <span className="text-[10px] text-white/45 font-medium tracking-wide">
+                  {rankTitle} · L{level}
                 </span>
               </div>
             </div>
@@ -118,19 +146,19 @@ export default function Sidebar() {
           <div>
             <div className="h-1 w-full rounded-full bg-white/8 overflow-hidden">
               <div
-                className="h-full rounded-full bg-vice-gradient transition-all"
+                className="h-full rounded-full bg-vice-gradient transition-all duration-700"
                 style={{ width: `${xpPct}%` }}
               />
             </div>
-            <p className="text-[10px] text-white/35 mt-1 text-right">
-              {user.xp.toLocaleString()} XP
+            <p className="text-[10px] text-white/30 mt-1 text-right">
+              {xp.toLocaleString()} XP
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => logout()}
-            className="text-[11px] tracking-[0.12em] text-white/35 hover:text-white/60 transition w-full text-left font-medium uppercase"
+            className="text-[11px] tracking-[0.12em] text-white/30 hover:text-white/60 transition w-full text-left font-medium uppercase"
           >
             Sign Out
           </button>

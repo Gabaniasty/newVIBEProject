@@ -5,6 +5,8 @@ import {
   timestamp,
   integer,
   primaryKey,
+  real,
+  date,
 } from "drizzle-orm/pg-core";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -17,6 +19,14 @@ export const usersTable = pgTable("users", {
   neonColor: text("neon_color").notNull().default("#ff2fa6"),
   xp: integer("xp").notNull().default(0),
   level: integer("level").notNull().default(1),
+  reputation: integer("reputation").notNull().default(0),
+  influence: integer("influence").notNull().default(0),
+  credibility: integer("credibility").notNull().default(0),
+  threadCount: integer("thread_count").notNull().default(0),
+  commentCount: integer("comment_count").notNull().default(0),
+  upvotesReceived: integer("upvotes_received").notNull().default(0),
+  dailyStreak: integer("daily_streak").notNull().default(0),
+  lastActiveDate: date("last_active_date"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -81,6 +91,17 @@ export const xpEventsTable = pgTable("xp_events", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const boostsTable = pgTable("boosts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => usersTable.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  multiplier: real("multiplier").notNull().default(1.0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({
   id: true,
   createdAt: true,
@@ -93,5 +114,6 @@ export type Thread = typeof threadsTable.$inferSelect;
 export type Comment = typeof commentsTable.$inferSelect;
 export type Vote = typeof votesTable.$inferSelect;
 export type XpEvent = typeof xpEventsTable.$inferSelect;
+export type Boost = typeof boostsTable.$inferSelect;
 
 export type PublicUser = Omit<User, "passwordHash">;

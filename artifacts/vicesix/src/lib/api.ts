@@ -5,6 +5,24 @@ export type PublicUser = {
   neonColor: string;
   xp: number;
   level: number;
+  reputation: number;
+  influence: number;
+  credibility: number;
+  threadCount: number;
+  commentCount: number;
+  upvotesReceived: number;
+  dailyStreak: number;
+  lastActiveDate: string | null;
+  createdAt: string;
+};
+
+export type ActiveBoost = {
+  id: string;
+  type: string;
+  label: string;
+  desc: string;
+  multiplier: number;
+  expiresAt: string;
   createdAt: string;
 };
 
@@ -90,6 +108,15 @@ export const api = {
     apiFetch<{ user: PublicUser }>("/me/character", {
       method: "PATCH",
       body: JSON.stringify(body),
+    }),
+
+  getBoosts: () =>
+    apiFetch<{ boosts: ActiveBoost[] }>("/me/boosts"),
+
+  activateBoost: (type: string) =>
+    apiFetch<{ boost: ActiveBoost }>("/me/boosts/activate", {
+      method: "POST",
+      body: JSON.stringify({ type }),
     }),
 
   getThreads: (params?: {
