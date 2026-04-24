@@ -202,6 +202,27 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
   const { body, parentId } = parsed.data;
   const userId = req.user!.id;
 
+  if (parentId) {
+    const [parent] = await db
+      .select({ id: commentsTable.id, threadId: commentsTable.threadId, parentId: commentsTable.parentId })
+      .from(commentsTable)
+      .where(eq(commentsTable.id, parentId))
+      .limit(1);
+
+    if (!parent) {
+      res.status(404).json({ error: "Parent comment not found" });
+      return;
+    }
+    if (parent.threadId !== threadId) {
+      res.status(400).json({ error: "Parent comment does not belong to this thread" });
+      return;
+    }
+    if (parent.parentId !== null) {
+      res.status(400).json({ error: "Replies can only be made on top-level comments" });
+      return;
+    }
+  }
+
   const [comment] = await db
     .insert(commentsTable)
     .values({ threadId, parentId: parentId ?? null, authorId: userId, body })
@@ -309,7 +330,17 @@ router.post("/threads/:id/vote", requireAuth, async (req, res) => {
     res.status(400).json({ error: "value must be 1, -1, or 0" });
     return;
   }
-  await handleVote(req.user!.id, "thread", String(req.params.id), parsed.data.value, res);
+  const threadId = String(req.params.id);
+  const [exists] = await db
+    .select({ id: threadsTable.id })
+    .from(threadsTable)
+    .where(eq(threadsTable.id, threadId))
+    .limit(1);
+  if (!exists) {
+    res.status(404).json({ error: "Thread not found" });
+    return;
+  }
+  await handleVote(req.user!.id, "thread", threadId, parsed.data.value, res);
 });
 
 router.post("/comments/:id/vote", requireAuth, async (req, res) => {
@@ -318,7 +349,17 @@ router.post("/comments/:id/vote", requireAuth, async (req, res) => {
     res.status(400).json({ error: "value must be 1, -1, or 0" });
     return;
   }
-  await handleVote(req.user!.id, "comment", String(req.params.id), parsed.data.value, res);
+  const commentId = String(req.params.id);
+  const [exists] = await db
+    .select({ id: commentsTable.id })
+    .from(commentsTable)
+    .where(eq(commentsTable.id, commentId))
+    .limit(1);
+  if (!exists) {
+    res.status(404).json({ error: "Comment not found" });
+    return;
+  }
+  await handleVote(req.user!.id, "comment", commentId, parsed.data.value, res);
 });
 
 export default router;

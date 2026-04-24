@@ -171,7 +171,7 @@ export default function DashboardPage() {
               disabled={isFetching}
               className="px-4 py-2 rounded-lg border border-white/15 text-[12px] font-semibold text-white/60 hover:text-white/90 hover:border-white/25 transition disabled:opacity-40"
             >
-              {isFetching ? "Loading…" : "Load More"}
+              {isFetching ? "Loading…" : "Next Page"}
             </button>
           </div>
         )}
