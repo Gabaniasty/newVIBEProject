@@ -13,6 +13,8 @@ export type PublicUser = {
   upvotesReceived: number;
   dailyStreak: number;
   lastActiveDate: string | null;
+  weeklyXp: number;
+  weeklyXpReset: string | null;
   createdAt: string;
 };
 
@@ -24,6 +26,63 @@ export type ActiveBoost = {
   multiplier: number;
   expiresAt: string;
   createdAt: string;
+};
+
+export type Crew = {
+  id: string;
+  name: string;
+  tag: string;
+  description: string | null;
+  crewXp: number;
+  createdAt: string;
+  memberCount: number;
+};
+
+export type CrewMember = {
+  userId: string;
+  role: string;
+  joinedAt: string;
+  username: string;
+  gender: string;
+  neonColor: string;
+  level: number;
+  xp: number;
+};
+
+export type Mission = {
+  id: string;
+  type: "daily" | "weekly";
+  key: string;
+  title: string;
+  description: string;
+  xpReward: number;
+  targetCount: number;
+  progress: number;
+  completed: boolean;
+  claimed: boolean;
+  resetAt: string;
+};
+
+export type LeaderboardUser = {
+  id: string;
+  username: string;
+  gender: string;
+  neonColor: string;
+  level: number;
+  xp: number;
+  weeklyXp: number;
+  rank: number;
+  score: number;
+};
+
+export type LeaderboardCrew = {
+  id: string;
+  name: string;
+  tag: string;
+  crewXp: number;
+  memberCount: number;
+  rank: number;
+  score: number;
 };
 
 export type ThreadSummary = {
@@ -118,6 +177,48 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ type }),
     }),
+
+  getCrews: () => apiFetch<{ crews: Crew[] }>("/crews"),
+
+  createCrew: (body: { name: string; tag: string; description?: string }) =>
+    apiFetch<{ crew: Crew }>("/crews", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  getCrew: (id: string) =>
+    apiFetch<{ crew: Crew; members: CrewMember[]; threads: ThreadSummary[] }>(
+      `/crews/${id}`,
+    ),
+
+  joinCrew: (id: string) =>
+    apiFetch<{ success: boolean; memberCount: number }>(`/crews/${id}/join`, {
+      method: "POST",
+    }),
+
+  leaveCrew: (id: string) =>
+    apiFetch<{ success: boolean }>(`/crews/${id}/leave`, { method: "POST" }),
+
+  getMyCrew: () =>
+    apiFetch<{ crew: Crew | null; role?: string }>("/me/crew"),
+
+  getMissions: () =>
+    apiFetch<{ daily: Mission[]; weekly: Mission[] }>("/me/missions"),
+
+  claimMission: (id: string) =>
+    apiFetch<{ success: boolean; xpAwarded: number }>(`/me/missions/${id}/claim`, {
+      method: "POST",
+    }),
+
+  getLeaderboard: (params?: { tab?: string; page?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.tab) qs.set("tab", params.tab);
+    if (params?.page) qs.set("page", String(params.page));
+    return apiFetch<{
+      tab: string;
+      entries: (LeaderboardUser | LeaderboardCrew)[];
+    }>(`/leaderboard?${qs}`);
+  },
 
   getThreads: (params?: {
     sort?: string;

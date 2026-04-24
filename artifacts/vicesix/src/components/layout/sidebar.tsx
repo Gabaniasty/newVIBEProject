@@ -1,5 +1,5 @@
 import { useLocation, Link } from "wouter";
-import { Flame, Users, Trophy, User, Zap, Tag } from "lucide-react";
+import { Flame, Users, Trophy, User, Zap, Target } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -13,9 +13,9 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { label: "Feed", icon: Flame, href: "/dashboard" },
-  { label: "Categories", icon: Tag, href: "/categories", disabled: true },
-  { label: "Crews", icon: Users, href: "/crews", disabled: true },
-  { label: "Leaderboard", icon: Trophy, href: "/leaderboard", disabled: true },
+  { label: "Crews", icon: Users, href: "/crews" },
+  { label: "Missions", icon: Target, href: "/missions" },
+  { label: "Leaderboard", icon: Trophy, href: "/leaderboard" },
   { label: "Profile", icon: User, href: "/avatar" },
 ];
 
@@ -86,6 +86,13 @@ export default function Sidebar() {
     enabled: !!user,
   });
 
+  const { data: crewData } = useQuery({
+    queryKey: ["myCrew"],
+    queryFn: api.getMyCrew,
+    staleTime: 30000,
+    enabled: !!user,
+  });
+
   const level = liveUser?.level ?? 1;
   const xp = liveUser?.xp ?? 0;
   const floor = xpForLevel(level);
@@ -139,6 +146,13 @@ export default function Sidebar() {
                   {rankTitle} · L{level}
                 </span>
               </div>
+              {crewData?.crew && (
+                <div className="flex items-center gap-1 mt-0.5">
+                  <span className="text-[9px] tracking-[0.12em] font-bold px-1.5 py-0.5 rounded bg-white/8 text-[#ff2fa6]">
+                    [{crewData.crew.tag}]
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 

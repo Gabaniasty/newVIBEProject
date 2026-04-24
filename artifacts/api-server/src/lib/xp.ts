@@ -1,4 +1,13 @@
-import { db, usersTable, boostsTable, xpEventsTable } from "@workspace/db";
+import {
+  db,
+  usersTable,
+  boostsTable,
+  xpEventsTable,
+  crewMembersTable,
+  crewsTable,
+  userMissionsTable,
+  missionsTable,
+} from "@workspace/db";
 import { eq, and, gt, gte, sql, count } from "drizzle-orm";
 
 export const BOOST_TYPES = {
@@ -61,6 +70,14 @@ export function getRankTitle(level: number): string {
   if (level <= 40) return "Mastermind";
   if (level <= 55) return "Kingpin";
   return "Vice Legend";
+}
+
+function getMondayDate(): string {
+  const now = new Date();
+  const day = now.getUTCDay();
+  const diff = (day === 0 ? -6 : 1 - day);
+  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + diff));
+  return monday.toISOString().slice(0, 10);
 }
 
 export async function getActiveBoosts(userId: string) {
@@ -147,6 +164,81 @@ function applyGenderReputationPerk(repGain: number, gender: string): number {
   return gender === "female" ? Math.round(repGain * 1.02) : repGain;
 }
 
+async function awardCrewXp(userId: string, amount: number): Promise<void> {
+  const [membership] = await db
+    .select({ crewId: crewMembersTable.crewId })
+    .from(crewMembersTable)
+    .where(eq(crewMembersTable.userId, userId))
+    .limit(1);
+  if (!membership) return;
+
+  const crewContribution = Math.round(amount * 0.1);
+  if (crewContribution <= 0) return;
+
+  await db
+    .update(crewsTable)
+    .set({ crewXp: sql`${crewsTable.crewXp} + ${crewContribution}` })
+    .where(eq(crewsTable.id, membership.crewId));
+}
+
+const MISSION_KEY_TO_EVENT: Record<string, EventType> = {
+  post_once: "thread",
+  comment_three: "comment",
+  earn_five_upvotes: "vote",
+  create_trending_thread: "thread",
+  reach_200_weekly_xp: "login",
+};
+
+async function incrementMissionProgress(
+  userId: string,
+  eventType: EventType,
+  weeklyXp: number,
+): Promise<void> {
+  const allMissions = await db.select().from(missionsTable);
+  const now = new Date();
+
+  for (const mission of allMissions) {
+    const relevantEvent = MISSION_KEY_TO_EVENT[mission.key];
+    if (!relevantEvent) continue;
+
+    if (mission.key === "reach_200_weekly_xp") {
+      const um = await db
+        .select()
+        .from(userMissionsTable)
+        .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)))
+        .limit(1);
+      const currentUm = um[0];
+      if (!currentUm || now > currentUm.resetAt) return;
+      if (currentUm.claimed) continue;
+      const newProgress = Math.min(weeklyXp, mission.targetCount);
+      const completed = newProgress >= mission.targetCount;
+      await db
+        .update(userMissionsTable)
+        .set({ progress: newProgress, completed })
+        .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)));
+      continue;
+    }
+
+    if (relevantEvent !== eventType) continue;
+
+    const um = await db
+      .select()
+      .from(userMissionsTable)
+      .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)))
+      .limit(1);
+    const currentUm = um[0];
+    if (!currentUm || now > currentUm.resetAt) continue;
+    if (currentUm.claimed || currentUm.completed) continue;
+
+    const newProgress = Math.min(currentUm.progress + 1, mission.targetCount);
+    const completed = newProgress >= mission.targetCount;
+    await db
+      .update(userMissionsTable)
+      .set({ progress: newProgress, completed })
+      .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)));
+  }
+}
+
 export async function awardXp(opts: {
   userId: string;
   baseAmount: number;
@@ -158,7 +250,7 @@ export async function awardXp(opts: {
   const { userId, baseAmount, eventType, targetId, gender, threadScore } = opts;
 
   const [current] = await db
-    .select({ xp: usersTable.xp, dailyStreak: usersTable.dailyStreak })
+    .select({ xp: usersTable.xp, dailyStreak: usersTable.dailyStreak, weeklyXp: usersTable.weeklyXp })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
@@ -183,6 +275,7 @@ export async function awardXp(opts: {
 
   const newXp = (current.xp ?? 0) + amount;
   const newLevel = levelFromXp(newXp);
+  const newWeeklyXp = (current.weeklyXp ?? 0) + amount;
 
   if (eventType === "thread") {
     const baseInfluence = Math.round(amount * 0.02);
@@ -192,6 +285,7 @@ export async function awardXp(opts: {
       .set({
         xp: sql`${usersTable.xp} + ${amount}`,
         level: newLevel,
+        weeklyXp: sql`${usersTable.weeklyXp} + ${amount}`,
         threadCount: sql`${usersTable.threadCount} + 1`,
         influence: sql`${usersTable.influence} + ${influenceGain}`,
         credibility: sql`${usersTable.threadCount} + ${usersTable.commentCount} + 1`,
@@ -205,6 +299,7 @@ export async function awardXp(opts: {
       .set({
         xp: sql`${usersTable.xp} + ${amount}`,
         level: newLevel,
+        weeklyXp: sql`${usersTable.weeklyXp} + ${amount}`,
         commentCount: sql`${usersTable.commentCount} + 1`,
         reputation: sql`${usersTable.reputation} + ${repGain}`,
         credibility: sql`${usersTable.threadCount} + ${usersTable.commentCount} + 1`,
@@ -221,6 +316,7 @@ export async function awardXp(opts: {
       .set({
         xp: sql`${usersTable.xp} + ${amount}`,
         level: newLevel,
+        weeklyXp: sql`${usersTable.weeklyXp} + ${amount}`,
         upvotesReceived: sql`${usersTable.upvotesReceived} + 1`,
         reputation: sql`${usersTable.reputation} + ${repGain}`,
         influence: sql`${usersTable.influence} + ${influenceGain}`,
@@ -229,9 +325,16 @@ export async function awardXp(opts: {
   } else {
     await db
       .update(usersTable)
-      .set({ xp: sql`${usersTable.xp} + ${amount}`, level: newLevel })
+      .set({
+        xp: sql`${usersTable.xp} + ${amount}`,
+        level: newLevel,
+        weeklyXp: sql`${usersTable.weeklyXp} + ${amount}`,
+      })
       .where(eq(usersTable.id, userId));
   }
+
+  await awardCrewXp(userId, amount);
+  await incrementMissionProgress(userId, eventType, newWeeklyXp);
 }
 
 export async function activateStarterBoost(userId: string): Promise<void> {
@@ -249,7 +352,11 @@ export async function checkAndUpdateStreak(
   gender: string,
 ): Promise<void> {
   const [user] = await db
-    .select({ lastActiveDate: usersTable.lastActiveDate, dailyStreak: usersTable.dailyStreak })
+    .select({
+      lastActiveDate: usersTable.lastActiveDate,
+      dailyStreak: usersTable.dailyStreak,
+      weeklyXpReset: usersTable.weeklyXpReset,
+    })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
@@ -257,16 +364,28 @@ export async function checkAndUpdateStreak(
   if (!user) return;
 
   const today = new Date().toISOString().slice(0, 10);
+  const currentMonday = getMondayDate();
   const last = user.lastActiveDate;
 
-  if (last === today) return;
+  const weeklyUpdates: Partial<typeof usersTable.$inferInsert> = {};
+  if (user.weeklyXpReset !== currentMonday) {
+    weeklyUpdates.weeklyXp = 0;
+    weeklyUpdates.weeklyXpReset = currentMonday;
+  }
+
+  if (last === today) {
+    if (Object.keys(weeklyUpdates).length > 0) {
+      await db.update(usersTable).set(weeklyUpdates).where(eq(usersTable.id, userId));
+    }
+    return;
+  }
 
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   const newStreak = last === yesterday ? (user.dailyStreak ?? 0) + 1 : 1;
 
   await db
     .update(usersTable)
-    .set({ dailyStreak: newStreak, lastActiveDate: today })
+    .set({ dailyStreak: newStreak, lastActiveDate: today, ...weeklyUpdates })
     .where(eq(usersTable.id, userId));
 
   await awardXp({
@@ -316,5 +435,7 @@ export const PUBLIC_USER_FIELDS = {
   upvotesReceived: usersTable.upvotesReceived,
   dailyStreak: usersTable.dailyStreak,
   lastActiveDate: usersTable.lastActiveDate,
+  weeklyXp: usersTable.weeklyXp,
+  weeklyXpReset: usersTable.weeklyXpReset,
   createdAt: usersTable.createdAt,
 } as const;
