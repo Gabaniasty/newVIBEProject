@@ -12,7 +12,7 @@ router.get("/me", requireAuth, (req, res) => {
 
 const characterSchema = z.object({
   gender: z.enum(["male", "female"]).optional(),
-  neonColor: z.string().optional(),
+  neonColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex color (e.g. #ff2fa6)").optional(),
 });
 
 router.patch("/me/character", requireAuth, async (req, res) => {
