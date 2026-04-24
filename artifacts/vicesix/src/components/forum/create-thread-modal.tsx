@@ -8,9 +8,10 @@ type Props = {
   open: boolean;
   onClose: () => void;
   queryKey: unknown[];
+  crewId?: string;
 };
 
-export default function CreateThreadModal({ open, onClose, queryKey }: Props) {
+export default function CreateThreadModal({ open, onClose, queryKey, crewId }: Props) {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<Category>("News");
@@ -56,7 +57,7 @@ export default function CreateThreadModal({ open, onClose, queryKey }: Props) {
         }}
       >
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-[16px] font-bold text-white">New Thread</h2>
+          <h2 className="text-[16px] font-bold text-white">{crewId ? "Post to Crew Subforum" : "New Thread"}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -69,7 +70,7 @@ export default function CreateThreadModal({ open, onClose, queryKey }: Props) {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            mutate({ title: title.trim(), category, body: body.trim() });
+            mutate({ title: title.trim(), category, body: body.trim(), crewId });
           }}
           className="space-y-4"
         >

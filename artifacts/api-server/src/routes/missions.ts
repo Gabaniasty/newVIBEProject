@@ -101,7 +101,6 @@ router.get("/me/missions", requireAuth, async (req, res) => {
 router.post("/me/missions/:id/claim", requireAuth, async (req, res) => {
   const userId = req.user!.id;
   const id = req.params.id as string;
-  const now = new Date();
 
   const [mission] = await db
     .select()
@@ -114,56 +113,49 @@ router.post("/me/missions/:id/claim", requireAuth, async (req, res) => {
     return;
   }
 
-  const [um] = await db
-    .select()
-    .from(userMissionsTable)
-    .where(
-      and(
-        eq(userMissionsTable.userId, userId),
-        eq(userMissionsTable.missionId, id),
-      ),
-    )
-    .limit(1);
-
-  if (!um || now > um.resetAt) {
-    res.status(400).json({ error: "Mission period has expired" });
-    return;
-  }
-
-  if (!um.completed) {
-    res.status(400).json({ error: "Mission not completed yet" });
-    return;
-  }
-
-  if (um.claimed) {
-    res.status(409).json({ error: "Already claimed" });
-    return;
-  }
-
-  await db
-    .update(userMissionsTable)
-    .set({ claimed: true })
-    .where(
-      and(
-        eq(userMissionsTable.userId, userId),
-        eq(userMissionsTable.missionId, id),
-      ),
-    );
-
   const [user] = await db
     .select({ gender: usersTable.gender })
     .from(usersTable)
     .where(eq(usersTable.id, userId))
     .limit(1);
 
-  if (user) {
-    await awardXp({
-      userId,
-      baseAmount: mission.xpReward,
-      eventType: "login",
-      gender: user.gender,
-    });
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
   }
+
+  let claimed = false;
+  await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(userMissionsTable)
+      .set({ claimed: true })
+      .where(
+        and(
+          eq(userMissionsTable.userId, userId),
+          eq(userMissionsTable.missionId, id),
+          eq(userMissionsTable.completed, true),
+          eq(userMissionsTable.claimed, false),
+        ),
+      )
+      .returning({ missionId: userMissionsTable.missionId });
+
+    if (updated.length === 0) {
+      return;
+    }
+    claimed = true;
+  });
+
+  if (!claimed) {
+    res.status(409).json({ error: "Mission already claimed, not completed, or period expired" });
+    return;
+  }
+
+  await awardXp({
+    userId,
+    baseAmount: mission.xpReward,
+    eventType: "login",
+    gender: user.gender,
+  });
 
   res.json({ success: true, xpAwarded: mission.xpReward });
 });

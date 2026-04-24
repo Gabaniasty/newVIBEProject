@@ -52,13 +52,21 @@ function UserRow({ entry, myId }: { entry: LeaderboardUser; myId?: string }) {
         )}
       </div>
 
-      <div
-        className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-        style={{
-          background: `linear-gradient(135deg, ${(entry as LeaderboardUser).neonColor ?? "#ff2fa6"}, #ff7a3d)`,
-        }}
-      >
-        {entry.username.slice(0, 2).toUpperCase()}
+      <div className="relative shrink-0">
+        <div
+          className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+          style={{
+            background: `linear-gradient(135deg, ${(entry as LeaderboardUser).neonColor ?? "#ff2fa6"}, #ff7a3d)`,
+          }}
+        >
+          {entry.username.slice(0, 2).toUpperCase()}
+        </div>
+        <span
+          className="absolute -bottom-0.5 -right-0.5 text-[8px] leading-none"
+          title={entry.gender === "female" ? "Female" : "Male"}
+        >
+          {entry.gender === "female" ? "♀" : "♂"}
+        </span>
       </div>
 
       <div className="flex-1 min-w-0">

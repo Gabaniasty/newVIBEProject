@@ -181,6 +181,17 @@ async function awardCrewXp(userId: string, amount: number): Promise<void> {
     .where(eq(crewsTable.id, membership.crewId));
 }
 
+function missionResetAt(type: string): Date {
+  const now = new Date();
+  if (type === "daily") {
+    const endOfDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+    return endOfDay;
+  }
+  const day = now.getUTCDay();
+  const daysUntilMonday = day === 0 ? 1 : 8 - day;
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + daysUntilMonday));
+}
+
 async function incrementMissionProgress(
   userId: string,
   eventType: EventType,
@@ -191,21 +202,22 @@ async function incrementMissionProgress(
   const now = new Date();
 
   for (const mission of allMissions) {
+    const resetAt = missionResetAt(mission.type);
+
     if (mission.key === "reach_200_weekly_xp") {
-      const um = await db
-        .select()
-        .from(userMissionsTable)
-        .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)))
-        .limit(1);
-      const currentUm = um[0];
-      if (!currentUm || now > currentUm.resetAt) continue;
-      if (currentUm.claimed) continue;
       const newProgress = Math.min(weeklyXp, mission.targetCount);
       const completed = newProgress >= mission.targetCount;
       await db
-        .update(userMissionsTable)
-        .set({ progress: newProgress, completed })
-        .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)));
+        .insert(userMissionsTable)
+        .values({ userId, missionId: mission.id, progress: newProgress, completed, claimed: false, resetAt })
+        .onConflictDoUpdate({
+          target: [userMissionsTable.userId, userMissionsTable.missionId],
+          set: { progress: newProgress, completed },
+          where: and(
+            eq(userMissionsTable.claimed, false),
+            sql`${userMissionsTable.resetAt} > now()`,
+          ),
+        });
       continue;
     }
 
@@ -227,7 +239,27 @@ async function incrementMissionProgress(
       .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)))
       .limit(1);
     const currentUm = um[0];
-    if (!currentUm || now > currentUm.resetAt) continue;
+
+    if (currentUm && now > currentUm.resetAt) {
+      await db
+        .update(userMissionsTable)
+        .set({ progress: 1, completed: mission.targetCount <= 1, claimed: false, resetAt })
+        .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)));
+      continue;
+    }
+
+    if (!currentUm) {
+      await db.insert(userMissionsTable).values({
+        userId,
+        missionId: mission.id,
+        progress: 1,
+        completed: mission.targetCount <= 1,
+        claimed: false,
+        resetAt,
+      });
+      continue;
+    }
+
     if (currentUm.claimed || currentUm.completed) continue;
 
     const newProgress = Math.min(currentUm.progress + 1, mission.targetCount);

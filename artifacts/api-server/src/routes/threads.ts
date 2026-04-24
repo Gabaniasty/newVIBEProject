@@ -27,6 +27,7 @@ const createThreadSchema = z.object({
   title: z.string().min(3).max(200),
   category: z.enum(CATEGORIES),
   body: z.string().min(10).max(10000),
+  crewId: z.string().uuid().optional(),
 });
 
 const createCommentSchema = z.object({
@@ -105,13 +106,13 @@ router.post("/threads", requireAuth, async (req, res) => {
     res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
     return;
   }
-  const { title, category, body } = parsed.data;
+  const { title, category, body, crewId } = parsed.data;
   const userId = req.user!.id;
   const gender = req.user!.gender;
 
   const [thread] = await db
     .insert(threadsTable)
-    .values({ authorId: userId, title, category, body })
+    .values({ authorId: userId, title, category, body, crewId })
     .returning();
 
   await awardXp({ userId, baseAmount: 20, eventType: "thread", targetId: thread.id, gender });
@@ -353,6 +354,7 @@ async function handleVote(
       eventType: "vote",
       targetId,
       gender: authorGender,
+      threadScore: targetType === "thread" ? newScore : undefined,
     });
   }
 

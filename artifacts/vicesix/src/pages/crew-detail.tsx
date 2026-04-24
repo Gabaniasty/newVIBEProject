@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useLocation } from "wouter";
-import { Users, Zap, ArrowLeft, Crown, Shield, MessageSquare, Trophy } from "lucide-react";
+import { Users, Zap, ArrowLeft, Crown, Shield, MessageSquare, Trophy, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { useAuth } from "@/contexts/auth-context";
+import CreateThreadModal from "@/components/forum/create-thread-modal";
 
 function roleIcon(role: string) {
   if (role === "owner") return <Crown className="w-3 h-3 text-[#e7c64a]" />;
@@ -16,6 +18,7 @@ export default function CrewDetailPage() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
+  const [postOpen, setPostOpen] = useState(false);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["crew", id],
@@ -160,14 +163,47 @@ export default function CrewDetailPage() {
           </div>
         </div>
 
-        {data.threads && data.threads.length > 0 && (
-          <div className="space-y-3">
+        {isMember && (
+          <>
+            <CreateThreadModal
+              open={postOpen}
+              onClose={() => {
+                setPostOpen(false);
+                queryClient.invalidateQueries({ queryKey: ["crew", id] });
+              }}
+              queryKey={["crew", id]}
+              crewId={id}
+            />
+          </>
+        )}
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-white/35" />
               <h2 className="text-[11px] tracking-[0.15em] uppercase text-white/35 font-bold">
-                Crew Threads ({data.threads.length})
+                Crew Subforum ({(data.threads ?? []).length})
               </h2>
             </div>
+            {isMember && (
+              <button
+                onClick={() => setPostOpen(true)}
+                className="flex items-center gap-1.5 text-[11px] font-semibold text-[#ff2fa6] hover:text-white transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Post
+              </button>
+            )}
+          </div>
+          {(!data.threads || data.threads.length === 0) && (
+            <p className="text-[12px] text-white/25 text-center py-4">
+              No crew threads yet. Be the first to post!
+            </p>
+          )}
+        </div>
+
+        {data.threads && data.threads.length > 0 && (
+          <div className="space-y-3">
             {data.threads.map((thread) => (
               <div
                 key={thread.id}

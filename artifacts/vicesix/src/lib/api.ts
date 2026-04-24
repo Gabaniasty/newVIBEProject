@@ -235,7 +235,7 @@ export const api = {
     );
   },
 
-  createThread: (body: { title: string; category: string; body: string }) =>
+  createThread: (body: { title: string; category: string; body: string; crewId?: string }) =>
     apiFetch<{ thread: ThreadSummary }>("/threads", {
       method: "POST",
       body: JSON.stringify(body),
