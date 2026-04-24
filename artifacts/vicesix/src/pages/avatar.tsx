@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Bell,
   Users,
   Moon,
   Star,
   Grid3x3,
   RefreshCcw,
   Save,
+  Sun,
+  Sparkles,
+  Flame,
 } from "lucide-react";
 import heroImg from "@assets/ChatGPT_Image_Apr_23,_2026,_11_40_33_PM_1776989655009.png";
 import Avatar3D from "@/components/avatar3d";
@@ -17,6 +19,87 @@ const GENDERS: { id: Gender; label: string }[] = [
   { id: "male", label: "Male" },
   { id: "female", label: "Female" },
 ];
+
+type Boost = {
+  icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  iconBg: string;
+  iconColor: string;
+  title: string;
+  desc: string;
+};
+
+type Profile = {
+  codename: string;
+  rank: string;
+  xp: number;
+  xpMax: number;
+  stats: { label: string; value: number }[];
+  boosts: Boost[];
+};
+
+const PROFILES: Record<Gender, Profile> = {
+  male: {
+    codename: "VICE KING",
+    rank: "ICON",
+    xp: 8450,
+    xpMax: 10000,
+    stats: [
+      { label: "STRENGTH", value: 82 },
+      { label: "CREATIVITY", value: 71 },
+      { label: "FOCUS", value: 78 },
+    ],
+    boosts: [
+      {
+        icon: Moon,
+        iconBg: "bg-[#ff2fa6]/15",
+        iconColor: "text-[#ff8ec8]",
+        title: "Night Owl",
+        desc: "+10% XP (Evenings)",
+      },
+      {
+        icon: Users,
+        iconBg: "bg-[#ff7a3d]/15",
+        iconColor: "text-[#ffb38c]",
+        title: "Crew Bonus",
+        desc: "+5% Gold Earned",
+      },
+    ],
+  },
+  female: {
+    codename: "BEIGE MUSE",
+    rank: "MUSE",
+    xp: 9120,
+    xpMax: 10000,
+    stats: [
+      { label: "AGILITY", value: 88 },
+      { label: "STYLE", value: 92 },
+      { label: "CHARISMA", value: 84 },
+    ],
+    boosts: [
+      {
+        icon: Sun,
+        iconBg: "bg-[#e7c64a]/15",
+        iconColor: "text-[#ffd76b]",
+        title: "Golden Hour",
+        desc: "+12% XP (Daytime)",
+      },
+      {
+        icon: Sparkles,
+        iconBg: "bg-[#ff2fa6]/15",
+        iconColor: "text-[#ff8ec8]",
+        title: "Trendsetter",
+        desc: "+8% Style Drops",
+      },
+      {
+        icon: Flame,
+        iconBg: "bg-[#ff7a3d]/15",
+        iconColor: "text-[#ffb38c]",
+        title: "Solo Run",
+        desc: "+6% Gold Solo",
+      },
+    ],
+  },
+};
 
 const NEON_COLORS = [
   { id: "n1", color: "#ff2fa6", name: "Vice Pink" },
@@ -199,6 +282,8 @@ export default function AvatarPage() {
     [neon]
   );
 
+  const profile = PROFILES[gender];
+
   const handleSave = () => {
     setSavedFlash(true);
     setTimeout(() => setSavedFlash(false), 1400);
@@ -242,29 +327,6 @@ export default function AvatarPage() {
           <span className="font-extrabold tracking-tight text-xl">
             VICE<span className="text-vice-gradient">SIX</span>
           </span>
-        </div>
-        <div className="flex items-center gap-5">
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="relative w-9 h-9 rounded-full grid place-items-center text-white/80 hover:text-white hover:bg-white/8 transition"
-          >
-            <Bell className="w-[18px] h-[18px]" />
-            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#ff2fa6]" />
-          </button>
-          <div className="flex items-center gap-3">
-            <span className="text-[11px] tracking-[0.18em] text-white/60 font-semibold">
-              LVL <span className="text-white">12</span>
-            </span>
-            <div className="w-9 h-9 rounded-full overflow-hidden ring-2 ring-[#ff2fa6]/70 vice-glow">
-              <img
-                src={heroImg}
-                alt="profile"
-                className="w-full h-full object-cover"
-                style={{ objectPosition: "60% 18%", transform: "scale(2)" }}
-              />
-            </div>
-          </div>
         </div>
       </header>
 
@@ -346,70 +408,88 @@ export default function AvatarPage() {
         </div>
       </aside>
 
-      <aside className="absolute top-28 right-8 z-20 w-[300px] panel border border-white/8 rounded-xl p-5">
+      <aside className="absolute top-24 right-8 z-20 w-[320px] panel border border-white/8 rounded-xl p-5">
         <div className="flex items-center gap-3 text-[11px] tracking-[0.22em] font-semibold text-white/45 mb-4">
-          <span>REPUTATION</span>
+          <span>{gender === "male" ? "MALE" : "FEMALE"}</span>
           <span className="h-px flex-1 bg-white/10" />
-          <span>REPUTATION</span>
+          <span>PROFILE</span>
         </div>
 
-        <div className="text-center mb-2">
-          <div className="font-extrabold text-[34px] leading-none text-vice-gradient inline-flex items-center gap-2">
-            ICON
-          </div>
-          <div className="mt-1 inline-flex items-center justify-center w-7 h-7">
-            <Star className="w-5 h-5 text-[#ff2fa6] fill-[#ff2fa6]" />
-          </div>
-        </div>
-
-        <div className="text-center text-[12px] text-white/65 mb-3 font-medium tabular-nums">
-          8,450 / 10,000 XP
-        </div>
-        <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden mb-6">
-          <div
-            className="h-full rounded-full bg-vice-gradient"
-            style={{ width: "84.5%" }}
-          />
-        </div>
-
-        <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
-          STATS
-        </div>
-        <div className="space-y-3 mb-6">
-          <StatBar label="STRENGTH" value={72} />
-          <StatBar label="CREATIVITY" value={88} />
-          <StatBar label="FOCUS" value={65} />
-        </div>
-
-        <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
-          ACTIVE BOOSTS
-        </div>
-        <div className="space-y-2 mb-3">
-          <div className="flex items-center gap-3 rounded-md bg-white/4 border border-white/6 px-3 py-2.5">
-            <div className="w-8 h-8 rounded-md grid place-items-center bg-[#ff2fa6]/15 text-[#ff8ec8]">
-              <Moon className="w-4 h-4" />
+        <div
+          key={gender}
+          className="animate-[fadeUp_320ms_ease-out]"
+          style={
+            { ["--accent" as string]: accentColor } as React.CSSProperties
+          }
+        >
+          <div className="text-center mb-1">
+            <div className="text-[10px] tracking-[0.32em] text-white/45 mb-1.5">
+              CODENAME
             </div>
-            <div className="leading-tight">
-              <div className="text-[12.5px] font-semibold text-white/90">Night Owl</div>
-              <div className="text-[11px] text-white/55">+10% XP (Evenings)</div>
+            <div className="font-extrabold text-[28px] leading-none text-vice-gradient">
+              {profile.codename}
+            </div>
+            <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] tracking-[0.22em] font-semibold text-white/85">
+              <Star
+                className="w-3.5 h-3.5"
+                style={{ color: accentColor, fill: accentColor }}
+              />
+              {profile.rank}
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-md bg-white/4 border border-white/6 px-3 py-2.5">
-            <div className="w-8 h-8 rounded-md grid place-items-center bg-[#ff7a3d]/15 text-[#ffb38c]">
-              <Users className="w-4 h-4" />
-            </div>
-            <div className="leading-tight">
-              <div className="text-[12.5px] font-semibold text-white/90">Crew Bonus</div>
-              <div className="text-[11px] text-white/55">+5% Gold Earned</div>
-            </div>
-          </div>
-        </div>
 
-        <div className="text-[11px] text-white/45 text-center pt-2 border-t border-white/6">
-          Boosts refresh in{" "}
-          <span className="text-white/80 font-semibold tabular-nums">
-            {fmtCountdown(seconds)}
-          </span>
+          <div className="text-center text-[12px] text-white/65 mt-3 mb-2 font-medium tabular-nums">
+            {profile.xp.toLocaleString()} / {profile.xpMax.toLocaleString()} XP
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden mb-6">
+            <div
+              className="h-full rounded-full bg-vice-gradient transition-all duration-500"
+              style={{ width: `${(profile.xp / profile.xpMax) * 100}%` }}
+            />
+          </div>
+
+          <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
+            STATS
+          </div>
+          <div className="space-y-3 mb-6">
+            {profile.stats.map((s) => (
+              <StatBar key={s.label} label={s.label} value={s.value} />
+            ))}
+          </div>
+
+          <div className="text-[11px] tracking-[0.22em] font-semibold text-white/55 mb-3">
+            ACTIVE BOOSTS
+          </div>
+          <div className="space-y-2 mb-3">
+            {profile.boosts.map((b) => {
+              const Icon = b.icon;
+              return (
+                <div
+                  key={b.title}
+                  className="flex items-center gap-3 rounded-md bg-white/4 border border-white/6 px-3 py-2.5"
+                >
+                  <div
+                    className={`w-8 h-8 rounded-md grid place-items-center ${b.iconBg} ${b.iconColor}`}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <div className="leading-tight">
+                    <div className="text-[12.5px] font-semibold text-white/90">
+                      {b.title}
+                    </div>
+                    <div className="text-[11px] text-white/55">{b.desc}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="text-[11px] text-white/45 text-center pt-2 border-t border-white/6">
+            Boosts refresh in{" "}
+            <span className="text-white/80 font-semibold tabular-nums">
+              {fmtCountdown(seconds)}
+            </span>
+          </div>
         </div>
       </aside>
     </div>
