@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, eventsTable, eventParticipantsTable, usersTable, coinTransactionsTable } from "@workspace/db";
-import { eq, and, lte, gte, lt } from "drizzle-orm";
+import { eq, and, gte, lt } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardCoins } from "../lib/coins.js";
 
@@ -80,35 +80,10 @@ router.get("/events/:id", requireAuth, async (req, res) => {
   });
 });
 
-router.post("/events/:id/participate", requireAuth, async (req, res) => {
-  const userId = req.user!.id;
-  const { id } = req.params;
-  const now = new Date();
-
-  const [event] = await db
-    .select()
-    .from(eventsTable)
-    .where(
-      and(
-        eq(eventsTable.id, id),
-        eq(eventsTable.active, true),
-        lte(eventsTable.startsAt, now),
-        gte(eventsTable.endsAt, now),
-      ),
-    )
-    .limit(1);
-
-  if (!event) {
-    res.status(404).json({ error: "Event not found or not currently active" });
-    return;
-  }
-
-  await db
-    .insert(eventParticipantsTable)
-    .values({ userId, eventId: id })
-    .onConflictDoNothing();
-
-  res.json({ success: true, participated: true });
+router.post("/events/:id/participate", requireAuth, (_req, res) => {
+  res.status(410).json({
+    error: "Manual event joining is no longer supported. Participation is recorded automatically when you post or comment during an active event.",
+  });
 });
 
 export async function distributeEventRewards(eventId: string): Promise<void> {

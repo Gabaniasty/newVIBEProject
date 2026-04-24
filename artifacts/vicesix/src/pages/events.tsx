@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Zap, Coins, CheckCircle, Loader2, Clock, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Calendar, CheckCircle, Clock, Loader2, MessageSquare, Zap } from "lucide-react";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import { api, type ViceEvent } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
@@ -44,15 +44,9 @@ function CountdownTile({ label, value }: { label: string; value: number }) {
 }
 
 function EventCard({ event }: { event: ViceEvent }) {
-  const queryClient = useQueryClient();
   const accentColor = EVENT_COLORS[event.type] ?? "#ff2fa6";
   const endsAt = new Date(event.endsAt);
   const countdown = useCountdown(event.isUpcoming ? new Date(event.startsAt) : endsAt);
-
-  const participate = useMutation({
-    mutationFn: () => api.participateEvent(event.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["events"] }),
-  });
 
   return (
     <div
@@ -130,25 +124,20 @@ function EventCard({ event }: { event: ViceEvent }) {
       )}
 
       {event.isActive && (
-        <button
-          type="button"
-          disabled={event.participated || participate.isPending}
-          onClick={() => participate.mutate()}
-          className="w-full py-2.5 rounded-lg text-[12px] font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+        <div
+          className="w-full py-2.5 px-3 rounded-lg text-[12px] font-bold tracking-wide flex items-center justify-center gap-1.5"
           style={
             event.participated
-              ? { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.4)" }
-              : { background: `linear-gradient(90deg,${accentColor},#ff7a3d)`, color: "white" }
+              ? { background: "rgba(52,211,153,0.12)", color: "#34d399" }
+              : { background: "rgba(255,255,255,0.05)", color: "rgba(255,255,255,0.4)" }
           }
         >
-          {participate.isPending ? (
-            <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Joining…</>
-          ) : event.participated ? (
-            <><CheckCircle className="w-3.5 h-3.5" /> Participating</>
+          {event.participated ? (
+            <><CheckCircle className="w-3.5 h-3.5" /> You're participating — rewards distributed at event end</>
           ) : (
-            <>Join Event <ChevronRight className="w-3.5 h-3.5" /></>
+            <><MessageSquare className="w-3.5 h-3.5" /> Post or comment during this event to earn rewards</>
           )}
-        </button>
+        </div>
       )}
     </div>
   );
