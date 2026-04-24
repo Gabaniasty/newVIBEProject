@@ -71,7 +71,7 @@ export default function CrewDetailPage() {
   }
 
   const { crew, members } = data;
-  const isMember = myCrewData?.crew?.id === crew.id;
+  const isMember = data.isMember ?? (myCrewData?.crew?.id === crew.id);
   const canJoin = !myCrewData?.crew;
   const xpCapacity = 10000;
   const xpPct = Math.min(100, Math.round((crew.crewXp / xpCapacity) * 100));
@@ -177,15 +177,15 @@ export default function CrewDetailPage() {
           </>
         )}
 
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-white/35" />
-              <h2 className="text-[11px] tracking-[0.15em] uppercase text-white/35 font-bold">
-                Crew Subforum ({(data.threads ?? []).length})
-              </h2>
-            </div>
-            {isMember && (
+        {isMember && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-white/35" />
+                <h2 className="text-[11px] tracking-[0.15em] uppercase text-white/35 font-bold">
+                  Crew Subforum ({(data.threads ?? []).length})
+                </h2>
+              </div>
               <button
                 onClick={() => setPostOpen(true)}
                 className="flex items-center gap-1.5 text-[11px] font-semibold text-[#ff2fa6] hover:text-white transition"
@@ -193,34 +193,33 @@ export default function CrewDetailPage() {
                 <Plus className="w-3.5 h-3.5" />
                 Post
               </button>
+            </div>
+            {(!data.threads || data.threads.length === 0) && (
+              <p className="text-[12px] text-white/25 text-center py-4">
+                No crew threads yet. Be the first to post!
+              </p>
             )}
-          </div>
-          {(!data.threads || data.threads.length === 0) && (
-            <p className="text-[12px] text-white/25 text-center py-4">
-              No crew threads yet. Be the first to post!
-            </p>
-          )}
-        </div>
-
-        {data.threads && data.threads.length > 0 && (
-          <div className="space-y-3">
-            {data.threads.map((thread) => (
-              <div
-                key={thread.id}
-                className="panel border border-white/6 rounded-lg px-4 py-3 space-y-1"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-[13px] font-semibold text-white leading-snug">{thread.title}</h3>
-                  <div className="flex items-center gap-1 shrink-0 text-[11px] text-white/40">
-                    <Zap className="w-3 h-3 text-[#e7c64a]" />
-                    <span>{thread.score}</span>
+            {data.threads && data.threads.length > 0 && (
+              <>
+                {data.threads.map((thread) => (
+                  <div
+                    key={thread.id}
+                    className="panel border border-white/6 rounded-lg px-4 py-3 space-y-1"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-[13px] font-semibold text-white leading-snug">{thread.title}</h3>
+                      <div className="flex items-center gap-1 shrink-0 text-[11px] text-white/40">
+                        <Zap className="w-3 h-3 text-[#e7c64a]" />
+                        <span>{thread.score}</span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-white/30">
+                      by {thread.authorUsername} · {thread.commentCount} comments
+                    </p>
                   </div>
-                </div>
-                <p className="text-[11px] text-white/30">
-                  by {thread.authorUsername} · {thread.commentCount} comments
-                </p>
-              </div>
-            ))}
+                ))}
+              </>
+            )}
           </div>
         )}
 

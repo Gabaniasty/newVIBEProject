@@ -188,7 +188,7 @@ export const api = {
     }),
 
   getCrew: (id: string) =>
-    apiFetch<{ crew: Crew; members: CrewMember[]; threads: ThreadSummary[] }>(
+    apiFetch<{ crew: Crew; members: CrewMember[]; threads: ThreadSummary[]; isMember: boolean }>(
       `/crews/${id}`,
     ),
 

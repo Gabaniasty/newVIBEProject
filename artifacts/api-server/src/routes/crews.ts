@@ -74,8 +74,9 @@ router.post("/crews", requireAuth, async (req, res) => {
   }
 });
 
-router.get("/crews/:id", async (req, res) => {
+router.get("/crews/:id", requireAuth, async (req, res) => {
   const id = req.params.id as string;
+  const userId = req.user!.id;
 
   const [crew] = await db
     .select()
@@ -104,21 +105,25 @@ router.get("/crews/:id", async (req, res) => {
     .where(eq(crewMembersTable.crewId, id))
     .orderBy(desc(usersTable.xp));
 
-  const threads = await db
-    .select({
-      id: threadsTable.id,
-      title: threadsTable.title,
-      category: threadsTable.category,
-      score: threadsTable.score,
-      commentCount: threadsTable.commentCount,
-      createdAt: threadsTable.createdAt,
-      authorUsername: usersTable.username,
-    })
-    .from(threadsTable)
-    .innerJoin(usersTable, eq(usersTable.id, threadsTable.authorId))
-    .where(eq(threadsTable.crewId, id))
-    .orderBy(desc(threadsTable.createdAt))
-    .limit(20);
+  const isMember = members.some((m) => m.userId === userId);
+
+  const threads = isMember
+    ? await db
+        .select({
+          id: threadsTable.id,
+          title: threadsTable.title,
+          category: threadsTable.category,
+          score: threadsTable.score,
+          commentCount: threadsTable.commentCount,
+          createdAt: threadsTable.createdAt,
+          authorUsername: usersTable.username,
+        })
+        .from(threadsTable)
+        .innerJoin(usersTable, eq(usersTable.id, threadsTable.authorId))
+        .where(eq(threadsTable.crewId, id))
+        .orderBy(desc(threadsTable.createdAt))
+        .limit(20)
+    : [];
 
   const [rankRow] = await db
     .select({ cnt: count() })
@@ -131,7 +136,7 @@ router.get("/crews/:id", async (req, res) => {
     .from(crewMembersTable)
     .where(eq(crewMembersTable.crewId, id));
 
-  res.json({ crew: { ...crew, rank: crewRank, memberCount: memberCountRow?.cnt ?? 0 }, members, threads });
+  res.json({ crew: { ...crew, rank: crewRank, memberCount: memberCountRow?.cnt ?? 0 }, members, threads, isMember });
 });
 
 router.post("/crews/:id/join", requireAuth, async (req, res) => {
