@@ -181,26 +181,16 @@ async function awardCrewXp(userId: string, amount: number): Promise<void> {
     .where(eq(crewsTable.id, membership.crewId));
 }
 
-const MISSION_KEY_TO_EVENT: Record<string, EventType> = {
-  post_once: "thread",
-  comment_three: "comment",
-  earn_five_upvotes: "vote",
-  create_trending_thread: "thread",
-  reach_200_weekly_xp: "login",
-};
-
 async function incrementMissionProgress(
   userId: string,
   eventType: EventType,
   weeklyXp: number,
+  threadScore?: number,
 ): Promise<void> {
   const allMissions = await db.select().from(missionsTable);
   const now = new Date();
 
   for (const mission of allMissions) {
-    const relevantEvent = MISSION_KEY_TO_EVENT[mission.key];
-    if (!relevantEvent) continue;
-
     if (mission.key === "reach_200_weekly_xp") {
       const um = await db
         .select()
@@ -208,7 +198,7 @@ async function incrementMissionProgress(
         .where(and(eq(userMissionsTable.userId, userId), eq(userMissionsTable.missionId, mission.id)))
         .limit(1);
       const currentUm = um[0];
-      if (!currentUm || now > currentUm.resetAt) return;
+      if (!currentUm || now > currentUm.resetAt) continue;
       if (currentUm.claimed) continue;
       const newProgress = Math.min(weeklyXp, mission.targetCount);
       const completed = newProgress >= mission.targetCount;
@@ -219,7 +209,17 @@ async function incrementMissionProgress(
       continue;
     }
 
-    if (relevantEvent !== eventType) continue;
+    if (mission.key === "create_trending_thread") {
+      if (eventType !== "vote" || (threadScore ?? 0) <= 5) continue;
+    } else {
+      const relevantEvents: Record<string, EventType> = {
+        post_once: "thread",
+        comment_three: "comment",
+        earn_five_upvotes: "vote",
+      };
+      const mapped = relevantEvents[mission.key];
+      if (!mapped || mapped !== eventType) continue;
+    }
 
     const um = await db
       .select()
@@ -334,7 +334,15 @@ export async function awardXp(opts: {
   }
 
   await awardCrewXp(userId, amount);
-  await incrementMissionProgress(userId, eventType, newWeeklyXp);
+  await incrementMissionProgress(userId, eventType, newWeeklyXp, threadScore);
+}
+
+export async function resetWeeklyXpForAllUsers(): Promise<void> {
+  const currentMonday = getMondayDate();
+  await db
+    .update(usersTable)
+    .set({ weeklyXp: 0, weeklyXpReset: currentMonday })
+    .where(sql`${usersTable.weeklyXpReset} IS DISTINCT FROM ${currentMonday}`);
 }
 
 export async function activateStarterBoost(userId: string): Promise<void> {

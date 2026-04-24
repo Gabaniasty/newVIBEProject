@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, crewsTable, crewMembersTable, usersTable, threadsTable } from "@workspace/db";
-import { eq, desc, sql, count } from "drizzle-orm";
+import { eq, desc, sql, count, gt } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { z } from "zod";
 
@@ -120,7 +120,18 @@ router.get("/crews/:id", async (req, res) => {
     .orderBy(desc(threadsTable.createdAt))
     .limit(20);
 
-  res.json({ crew, members, threads });
+  const [rankRow] = await db
+    .select({ cnt: count() })
+    .from(crewsTable)
+    .where(gt(crewsTable.crewXp, crew.crewXp));
+  const crewRank = (rankRow?.cnt ?? 0) + 1;
+
+  const [memberCountRow] = await db
+    .select({ cnt: count() })
+    .from(crewMembersTable)
+    .where(eq(crewMembersTable.crewId, id));
+
+  res.json({ crew: { ...crew, rank: crewRank, memberCount: memberCountRow?.cnt ?? 0 }, members, threads });
 });
 
 router.post("/crews/:id/join", requireAuth, async (req, res) => {
@@ -228,7 +239,13 @@ router.get("/me/crew", requireAuth, async (req, res) => {
     .where(eq(crewsTable.id, membership.crewId))
     .limit(1);
 
-  res.json({ crew, role: membership.role });
+  const [rankRow] = await db
+    .select({ cnt: count() })
+    .from(crewsTable)
+    .where(gt(crewsTable.crewXp, crew?.crewXp ?? 0));
+  const crewRank = (rankRow?.cnt ?? 0) + 1;
+
+  res.json({ crew: crew ? { ...crew, rank: crewRank } : null, role: membership.role });
 });
 
 export default router;

@@ -36,6 +36,7 @@ export type Crew = {
   crewXp: number;
   createdAt: string;
   memberCount: number;
+  rank?: number;
 };
 
 export type CrewMember = {

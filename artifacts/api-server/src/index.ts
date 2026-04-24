@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { seedMissions } from "./lib/seedMissions.js";
+import { resetWeeklyXpForAllUsers } from "./lib/xp.js";
 
 const rawPort = process.env["PORT"];
 
@@ -17,6 +18,7 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 seedMissions().catch((err) => logger.error({ err }, "Failed to seed missions"));
+resetWeeklyXpForAllUsers().catch((err) => logger.error({ err }, "Failed to reset weekly XP"));
 
 app.listen(port, (err) => {
   if (err) {

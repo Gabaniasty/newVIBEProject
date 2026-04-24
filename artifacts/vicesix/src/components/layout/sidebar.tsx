@@ -147,10 +147,15 @@ export default function Sidebar() {
                 </span>
               </div>
               {crewData?.crew && (
-                <div className="flex items-center gap-1 mt-0.5">
+                <div className="flex items-center gap-1.5 mt-0.5">
                   <span className="text-[9px] tracking-[0.12em] font-bold px-1.5 py-0.5 rounded bg-white/8 text-[#ff2fa6]">
                     [{crewData.crew.tag}]
                   </span>
+                  {crewData.crew.rank && (
+                    <span className="text-[9px] text-white/25">
+                      #{crewData.crew.rank}
+                    </span>
+                  )}
                 </div>
               )}
             </div>
