@@ -5,10 +5,10 @@ import {
   purchasesTable,
   usersTable,
   boostsTable,
+  coinTransactionsTable,
 } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, gte, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
-import { spendCoins } from "../lib/coins.js";
 
 const router = Router();
 
@@ -52,78 +52,73 @@ router.post("/store/purchase/:itemId", requireAuth, async (req, res) => {
     return;
   }
 
-  const [user] = await db
-    .select({ coinBalance: usersTable.coinBalance })
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
-
-  if (!user) {
-    res.status(404).json({ error: "User not found" });
-    return;
-  }
-
-  if (user.coinBalance < item.cost) {
-    res.status(402).json({ error: "Insufficient Vice Coins" });
-    return;
+  if (item.type !== "boost") {
+    const [existing] = await db
+      .select({ id: purchasesTable.id })
+      .from(purchasesTable)
+      .where(and(eq(purchasesTable.userId, userId), eq(purchasesTable.itemId, itemId)))
+      .limit(1);
+    if (existing) {
+      res.status(409).json({ error: "Already owned" });
+      return;
+    }
   }
 
   const meta = JSON.parse(item.metadata) as Record<string, string>;
+  let updatedUser: { coinBalance: number; neonColor: string; equippedBadge: string | null } | undefined;
 
-  const existing = await db
-    .select({ id: purchasesTable.id })
-    .from(purchasesTable)
-    .where(
-      and(
-        eq(purchasesTable.userId, userId),
-        eq(purchasesTable.itemId, itemId),
-      ),
-    )
-    .limit(1);
+  try {
+    await db.transaction(async (tx) => {
+      const deducted = await tx
+        .update(usersTable)
+        .set({ coinBalance: sql`${usersTable.coinBalance} - ${item.cost}` })
+        .where(and(eq(usersTable.id, userId), gte(usersTable.coinBalance, item.cost)))
+        .returning({ coinBalance: usersTable.coinBalance, neonColor: usersTable.neonColor, equippedBadge: usersTable.equippedBadge });
 
-  if (item.type !== "boost" && existing.length > 0) {
-    res.status(409).json({ error: "Already owned" });
-    return;
-  }
+      if (deducted.length === 0) {
+        throw Object.assign(new Error("Insufficient Vice Coins"), { status: 402 });
+      }
 
-  const success = await spendCoins(userId, item.cost, `purchase:${item.name}`);
-  if (!success) {
-    res.status(402).json({ error: "Insufficient Vice Coins" });
-    return;
-  }
+      await tx.insert(coinTransactionsTable).values({
+        userId,
+        amount: -item.cost,
+        reason: `purchase:${item.name}`,
+      });
 
-  await db.insert(purchasesTable).values({ userId, itemId });
+      await tx.insert(purchasesTable).values({ userId, itemId });
 
-  if (item.type === "boost" && meta.boostType) {
-    const durationHours = Number(meta.durationHours ?? 24);
-    const expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000);
-    await db.insert(boostsTable).values({
-      userId,
-      type: meta.boostType,
-      multiplier: 1.0,
-      expiresAt,
+      if (item.type === "boost" && meta.boostType) {
+        const durationHours = Number(meta.durationHours ?? 24);
+        const expiresAt = new Date(Date.now() + durationHours * 60 * 60 * 1000);
+        await tx.insert(boostsTable).values({ userId, type: meta.boostType, multiplier: 1.0, expiresAt });
+      }
+
+      if (item.type === "cosmetic" && meta.neonColor) {
+        const [u] = await tx
+          .update(usersTable)
+          .set({ neonColor: meta.neonColor })
+          .where(eq(usersTable.id, userId))
+          .returning({ coinBalance: usersTable.coinBalance, neonColor: usersTable.neonColor, equippedBadge: usersTable.equippedBadge });
+        updatedUser = u;
+      } else if (item.type === "badge" && meta.badge) {
+        const [u] = await tx
+          .update(usersTable)
+          .set({ equippedBadge: meta.badge })
+          .where(eq(usersTable.id, userId))
+          .returning({ coinBalance: usersTable.coinBalance, neonColor: usersTable.neonColor, equippedBadge: usersTable.equippedBadge });
+        updatedUser = u;
+      } else {
+        updatedUser = deducted[0];
+      }
     });
+  } catch (err: unknown) {
+    const e = err as { status?: number; message?: string };
+    if (e.status === 402) {
+      res.status(402).json({ error: e.message ?? "Insufficient Vice Coins" });
+      return;
+    }
+    throw err;
   }
-
-  if (item.type === "cosmetic" && meta.neonColor) {
-    await db
-      .update(usersTable)
-      .set({ neonColor: meta.neonColor })
-      .where(eq(usersTable.id, userId));
-  }
-
-  if (item.type === "badge" && meta.badge) {
-    await db
-      .update(usersTable)
-      .set({ equippedBadge: meta.badge })
-      .where(eq(usersTable.id, userId));
-  }
-
-  const [updatedUser] = await db
-    .select({ coinBalance: usersTable.coinBalance, neonColor: usersTable.neonColor, equippedBadge: usersTable.equippedBadge })
-    .from(usersTable)
-    .where(eq(usersTable.id, userId))
-    .limit(1);
 
   res.json({
     success: true,

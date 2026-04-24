@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, eventsTable, eventParticipantsTable, usersTable, coinTransactionsTable } from "@workspace/db";
-import { eq, and, lte, gte, lt, isNull } from "drizzle-orm";
+import { eq, and, lte, gte, lt } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardCoins } from "../lib/coins.js";
 
@@ -172,7 +172,7 @@ export async function distributeEndedEvents(): Promise<void> {
         await db
           .update(usersTable)
           .set({ equippedBadge: "countdown_badge" })
-          .where(and(eq(usersTable.id, userId), isNull(usersTable.equippedBadge)));
+          .where(eq(usersTable.id, userId));
       }
     }
     await db
