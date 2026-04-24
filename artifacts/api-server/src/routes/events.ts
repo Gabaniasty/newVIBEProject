@@ -45,7 +45,7 @@ router.get("/events", requireAuth, async (req, res) => {
 
 router.get("/events/:id", requireAuth, async (req, res) => {
   const userId = req.user!.id;
-  const { id } = req.params;
+  const id = req.params.id as string;
   const now = new Date();
 
   const [event] = await db

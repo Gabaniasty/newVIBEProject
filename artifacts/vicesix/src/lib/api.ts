@@ -325,4 +325,43 @@ export const api = {
       `/events/${id}/participate`,
       { method: "POST" },
     ),
+
+  getUserProfile: (id: string) =>
+    apiFetch<{
+      user: {
+        id: string;
+        username: string;
+        gender: string;
+        neonColor: string;
+        equippedBadge: string | null;
+        xp: number;
+        level: number;
+        reputation: number;
+        influence: number;
+        credibility: number;
+        threadCount: number;
+        commentCount: number;
+        upvotesReceived: number;
+        dailyStreak: number;
+        weeklyXp: number;
+        createdAt: string;
+      };
+      crew: { crewId: string; role: string; name: string; tag: string } | null;
+      recentThreads: {
+        id: string;
+        title: string;
+        category: string;
+        score: number;
+        commentCount: number;
+        createdAt: string;
+      }[];
+      recentComments: {
+        id: string;
+        threadId: string;
+        body: string;
+        score: number;
+        createdAt: string;
+        threadTitle: string;
+      }[];
+    }>(`/users/${id}`),
 };

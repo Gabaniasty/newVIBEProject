@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Star,
   Moon,
@@ -8,11 +8,12 @@ import {
   Clock,
   TrendingUp,
   MessageSquare,
-  Plus,
+  ShoppingBag,
 } from "lucide-react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/auth-context";
 import { api, type ActiveBoost } from "@/lib/api";
+import { Link } from "wouter";
 
 const BOOST_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
   night_owl: Moon,
@@ -30,13 +31,6 @@ const BOOST_COLORS: Record<string, { bg: string; text: string }> = {
   hype_mode: { bg: "bg-[#6c4bd4]/15", text: "text-[#b090f8]" },
 };
 
-const AVAILABLE_BOOSTS = [
-  { type: "night_owl", label: "Night Owl", desc: "+10% XP (Evenings)" },
-  { type: "rapid_poster", label: "Rapid Poster", desc: "+15% XP posting" },
-  { type: "crowd_favorite", label: "Crowd Favorite", desc: "+20% rep from votes" },
-  { type: "streak_multiplier", label: "Streak Multiplier", desc: "Scaling XP from streak" },
-  { type: "hype_mode", label: "Hype Mode", desc: "+25% XP trending" },
-];
 
 function getRankTitle(level: number): string {
   if (level <= 5) return "Street Rookie";
@@ -106,9 +100,7 @@ function BoostCard({ boost, tick }: { boost: ActiveBoost; tick: number }) {
 
 export default function StatsPanel() {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
   const [tick, setTick] = useState(0);
-  const [showActivate, setShowActivate] = useState(false);
   const [levelUpFlash, setLevelUpFlash] = useState(false);
   const prevLevelRef = useRef<number | null>(null);
 
@@ -138,17 +130,6 @@ export default function StatsPanel() {
   });
 
   const activeBoosts = boostsData?.boosts ?? [];
-
-  const { mutate: activateBoost, isPending: activating } = useMutation({
-    mutationFn: (type: string) => api.activateBoost(type),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["boosts"] });
-      setShowActivate(false);
-    },
-  });
-
-  const isBoostActive = useCallback((type: string) =>
-    activeBoosts.some((b) => b.type === type), [activeBoosts]);
 
   useEffect(() => {
     const t = setInterval(() => setTick((n) => n + 1), 1000);
@@ -232,42 +213,13 @@ export default function StatsPanel() {
         <div>
           <div className="flex items-center justify-between mb-2.5">
             <div className="text-[11px] tracking-[0.2em] font-semibold text-white/40">ACTIVE BOOSTS</div>
-            <button
-              type="button"
-              onClick={() => setShowActivate((v) => !v)}
-              className="flex items-center gap-1 text-[10px] tracking-[0.12em] text-white/30 hover:text-white/60 transition"
-            >
-              <Plus className="w-3 h-3" />
-              ACTIVATE
-            </button>
+            <Link href="/store">
+              <span className="flex items-center gap-1 text-[10px] tracking-[0.12em] text-white/30 hover:text-white/60 transition cursor-pointer">
+                <ShoppingBag className="w-3 h-3" />
+                BUY
+              </span>
+            </Link>
           </div>
-
-          {showActivate && (
-            <div className="mb-3 space-y-1.5 p-3 rounded-lg bg-white/3 border border-white/6">
-              <p className="text-[10px] tracking-[0.12em] text-white/40 mb-2">CHOOSE A BOOST</p>
-              {AVAILABLE_BOOSTS.map((b) => {
-                const active = isBoostActive(b.type);
-                return (
-                  <button
-                    key={b.type}
-                    type="button"
-                    disabled={active || activating}
-                    onClick={() => activateBoost(b.type)}
-                    className={[
-                      "w-full text-left px-3 py-2 rounded-md text-[11px] transition",
-                      active
-                        ? "text-white/25 cursor-not-allowed bg-white/2"
-                        : "text-white/70 hover:text-white hover:bg-white/6 bg-white/3",
-                    ].join(" ")}
-                  >
-                    <span className="font-semibold">{b.label}</span>
-                    <span className="text-white/40 ml-2">{b.desc}</span>
-                    {active && <span className="ml-2 text-[9px] text-[#3ad26b]">ACTIVE</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
 
           {activeBoosts.length === 0 ? (
             <p className="text-[11px] text-white/25 text-center py-2">No active boosts</p>

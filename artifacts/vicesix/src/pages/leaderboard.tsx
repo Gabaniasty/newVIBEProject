@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
 import { Zap, Users, Crown } from "lucide-react";
 import { api, type LeaderboardUser, type LeaderboardCrew } from "@/lib/api";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -33,14 +34,15 @@ function getRankTitle(level: number): string {
 function UserRow({ entry, myId }: { entry: LeaderboardUser; myId?: string }) {
   const isMe = entry.id === myId;
   return (
-    <div
-      className={[
-        "flex items-center gap-4 px-5 py-3.5 rounded-xl border transition",
-        isMe
-          ? "border-[#ff2fa6]/40 bg-[#ff2fa6]/5"
-          : "border-white/6 bg-white/2 hover:bg-white/4",
-      ].join(" ")}
-    >
+    <Link href={`/profile/${entry.id}`}>
+      <div
+        className={[
+          "flex items-center gap-4 px-5 py-3.5 rounded-xl border transition cursor-pointer",
+          isMe
+            ? "border-[#ff2fa6]/40 bg-[#ff2fa6]/5"
+            : "border-white/6 bg-white/2 hover:bg-white/4",
+        ].join(" ")}
+      >
       <div
         className="w-7 text-center font-bold text-[13px] shrink-0"
         style={{ color: rankColor(entry.rank) }}
@@ -94,13 +96,15 @@ function UserRow({ entry, myId }: { entry: LeaderboardUser; myId?: string }) {
         </div>
         <p className="text-[9px] text-white/25 tracking-widest uppercase">XP</p>
       </div>
-    </div>
+      </div>
+    </Link>
   );
 }
 
 function CrewRow({ entry }: { entry: LeaderboardCrew }) {
   return (
-    <div className="flex items-center gap-4 px-5 py-3.5 rounded-xl border border-white/6 bg-white/2 hover:bg-white/4 transition">
+    <Link href={`/crews/${entry.id}`}>
+    <div className="flex items-center gap-4 px-5 py-3.5 rounded-xl border border-white/6 bg-white/2 hover:bg-white/4 transition cursor-pointer">
       <div
         className="w-7 text-center font-bold text-[13px] shrink-0"
         style={{ color: rankColor(entry.rank) }}
@@ -138,6 +142,7 @@ function CrewRow({ entry }: { entry: LeaderboardCrew }) {
         <p className="text-[9px] text-white/25 tracking-widest uppercase">CREW XP</p>
       </div>
     </div>
+    </Link>
   );
 }
 

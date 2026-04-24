@@ -9,6 +9,7 @@ import missionsRouter from "./missions.js";
 import leaderboardRouter from "./leaderboard.js";
 import storeRouter from "./store.js";
 import eventsRouter from "./events.js";
+import usersRouter from "./users.js";
 
 const router: IRouter = Router();
 
@@ -22,5 +23,6 @@ router.use(missionsRouter);
 router.use(leaderboardRouter);
 router.use(storeRouter);
 router.use(eventsRouter);
+router.use(usersRouter);
 
 export default router;

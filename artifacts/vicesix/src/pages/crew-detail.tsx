@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, Link } from "wouter";
 import { Users, Zap, ArrowLeft, Crown, Shield, MessageSquare, Trophy, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import DashboardLayout from "@/components/layout/dashboard-layout";
@@ -202,21 +202,22 @@ export default function CrewDetailPage() {
             {data.threads && data.threads.length > 0 && (
               <>
                 {data.threads.map((thread) => (
-                  <div
-                    key={thread.id}
-                    className="panel border border-white/6 rounded-lg px-4 py-3 space-y-1"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-[13px] font-semibold text-white leading-snug">{thread.title}</h3>
-                      <div className="flex items-center gap-1 shrink-0 text-[11px] text-white/40">
-                        <Zap className="w-3 h-3 text-[#e7c64a]" />
-                        <span>{thread.score}</span>
+                  <Link key={thread.id} href={`/thread/${thread.id}`}>
+                    <div
+                      className="panel border border-white/6 rounded-lg px-4 py-3 space-y-1 cursor-pointer hover:border-white/15 transition"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-[13px] font-semibold text-white leading-snug">{thread.title}</h3>
+                        <div className="flex items-center gap-1 shrink-0 text-[11px] text-white/40">
+                          <Zap className="w-3 h-3 text-[#e7c64a]" />
+                          <span>{thread.score}</span>
+                        </div>
                       </div>
+                      <p className="text-[11px] text-white/30">
+                        by {thread.authorUsername} · {thread.commentCount} comments
+                      </p>
                     </div>
-                    <p className="text-[11px] text-white/30">
-                      by {thread.authorUsername} · {thread.commentCount} comments
-                    </p>
-                  </div>
+                  </Link>
                 ))}
               </>
             )}
@@ -228,35 +229,34 @@ export default function CrewDetailPage() {
             Members ({members.length})
           </h2>
           {members.map((member, idx) => (
-            <div
-              key={member.userId}
-              className="panel border border-white/8 rounded-lg px-4 py-3 flex items-center gap-3"
-            >
-              <span className="text-[11px] text-white/25 w-6 text-right shrink-0">
-                {idx + 1}
-              </span>
-              <div
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
-                style={{
-                  background: `linear-gradient(135deg, ${member.neonColor ?? "#ff2fa6"}, #ff7a3d)`,
-                }}
-              >
-                {member.username.slice(0, 2).toUpperCase()}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[13px] font-semibold text-white truncate">
-                    {member.username}
-                  </span>
-                  {roleIcon(member.role)}
+            <Link key={member.userId} href={`/profile/${member.userId}`}>
+              <div className="panel border border-white/8 rounded-lg px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-white/15 transition">
+                <span className="text-[11px] text-white/25 w-6 text-right shrink-0">
+                  {idx + 1}
+                </span>
+                <div
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+                  style={{
+                    background: `linear-gradient(135deg, ${member.neonColor ?? "#ff2fa6"}, #ff7a3d)`,
+                  }}
+                >
+                  {member.username.slice(0, 2).toUpperCase()}
                 </div>
-                <span className="text-[10px] text-white/35">L{member.level}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[13px] font-semibold text-white truncate">
+                      {member.username}
+                    </span>
+                    {roleIcon(member.role)}
+                  </div>
+                  <span className="text-[10px] text-white/35">L{member.level}</span>
+                </div>
+                <div className="text-right">
+                  <p className="text-[12px] font-bold text-white">{member.xp.toLocaleString()}</p>
+                  <p className="text-[9px] text-white/30 tracking-widest uppercase">XP</p>
+                </div>
               </div>
-              <div className="text-right">
-                <p className="text-[12px] font-bold text-white">{member.xp.toLocaleString()}</p>
-                <p className="text-[9px] text-white/30 tracking-widest uppercase">XP</p>
-              </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

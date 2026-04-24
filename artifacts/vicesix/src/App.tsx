@@ -14,6 +14,7 @@ import MissionsPage from "@/pages/missions";
 import LeaderboardPage from "@/pages/leaderboard";
 import StorePage from "@/pages/store";
 import EventsPage from "@/pages/events";
+import ProfilePage from "@/pages/profile";
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
 
 const queryClient = new QueryClient({
@@ -107,6 +108,11 @@ function Router() {
       <Route path="/events">
         <AuthGuard>
           <EventsPage />
+        </AuthGuard>
+      </Route>
+      <Route path="/profile/:id">
+        <AuthGuard>
+          <ProfilePage />
         </AuthGuard>
       </Route>
       <Route component={NotFound} />

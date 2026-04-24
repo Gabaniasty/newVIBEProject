@@ -40,7 +40,7 @@ router.get("/store/items", requireAuth, async (req, res) => {
 
 router.post("/store/purchase/:itemId", requireAuth, async (req, res) => {
   const userId = req.user!.id;
-  const { itemId } = req.params;
+  const itemId = req.params.itemId as string;
 
   const [item] = await db
     .select()

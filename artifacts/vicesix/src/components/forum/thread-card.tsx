@@ -64,15 +64,21 @@ export default function ThreadCard({ thread, queryKey }: Props) {
             {thread.category.toUpperCase()}
           </span>
           <div className="flex items-center gap-1.5">
-            <div
-              className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
-              style={{ background: "linear-gradient(135deg,#ff2fa6,#ff7a3d)" }}
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); navigate(`/profile/${thread.authorId}`); }}
+              className="flex items-center gap-1.5 hover:opacity-80 transition"
             >
-              {(thread.authorUsername ?? "?").slice(0, 2).toUpperCase()}
-            </div>
-            <span className="text-[11px] text-white/35">
-              @{thread.authorUsername ?? "unknown"} · {timeAgo(thread.createdAt)}
-            </span>
+              <div
+                className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
+                style={{ background: "linear-gradient(135deg,#ff2fa6,#ff7a3d)" }}
+              >
+                {(thread.authorUsername ?? "?").slice(0, 2).toUpperCase()}
+              </div>
+              <span className="text-[11px] text-white/35 hover:text-white/70">
+                @{thread.authorUsername ?? "unknown"} · {timeAgo(thread.createdAt)}
+              </span>
+            </button>
           </div>
         </div>
 

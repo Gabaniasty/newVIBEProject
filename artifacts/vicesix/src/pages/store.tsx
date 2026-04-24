@@ -39,7 +39,9 @@ function ItemCard({ item, coinBalance }: { item: StoreItem; coinBalance: number 
       setConfirming(false);
       setError(null);
       queryClient.invalidateQueries({ queryKey: ["storeItems"] });
+      queryClient.invalidateQueries({ queryKey: ["store-items"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
+      queryClient.invalidateQueries({ queryKey: ["boosts"] });
       setTimeout(() => setJustBought(false), 3000);
     },
     onError: (err: Error & { data?: { error?: string } }) => {

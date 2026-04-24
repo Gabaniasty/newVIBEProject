@@ -27,7 +27,7 @@ function MissionCard({ mission }: { mission: Mission }) {
       queryClient.invalidateQueries({ queryKey: ["me"] });
       toast({
         title: "Mission claimed!",
-        description: `+${data.xpAwarded} XP awarded`,
+        description: `+${data.xpAwarded} XP · +${data.coinsAwarded} ◈`,
       });
     },
     onError: (e: Error) => {
@@ -67,6 +67,11 @@ function MissionCard({ mission }: { mission: Mission }) {
             <span className="text-[13px] font-bold text-[#e7c64a]">+{mission.xpReward}</span>
           </div>
           <p className="text-[9px] text-white/25 tracking-widest uppercase">XP</p>
+          <div className="flex items-center gap-1 justify-end mt-1">
+            <span className="text-[#e7c64a]">◈</span>
+            <span className="text-[12px] font-bold text-white/80">+{mission.type === "weekly" ? 50 : 15}</span>
+          </div>
+          <p className="text-[9px] text-white/25 tracking-widest uppercase">VC</p>
         </div>
       </div>
 
