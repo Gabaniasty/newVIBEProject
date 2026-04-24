@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
   OrbitControls,
@@ -7,9 +8,10 @@ import {
 } from "@react-three/drei";
 import * as THREE from "three";
 
-const MODEL_URL = `${import.meta.env.BASE_URL}character.glb`;
+const MALE_URL = `${import.meta.env.BASE_URL}character.glb`;
+const FEMALE_URL = `${import.meta.env.BASE_URL}character-female.glb`;
 
-useGLTF.preload(MODEL_URL);
+useGLTF.preload(MALE_URL);
 
 function detectWebGL(): boolean {
   try {
@@ -20,11 +22,11 @@ function detectWebGL(): boolean {
   }
 }
 
-const TARGET_HEIGHT = 2.6; // world units the model should occupy
+const TARGET_HEIGHT = 2.6;
 
-function Model() {
+function Model({ url }: { url: string }) {
   const rotator = useRef<THREE.Group>(null!);
-  const { scene } = useGLTF(MODEL_URL);
+  const { scene } = useGLTF(url);
 
   const { offset, scale } = useMemo(() => {
     scene.traverse((obj) => {
@@ -37,7 +39,6 @@ function Model() {
     });
     scene.updateMatrixWorld(true);
 
-    // Measure ONLY the visible mesh geometry — ignore lights/cameras/empties
     const box = new THREE.Box3();
     let any = false;
     scene.traverse((obj) => {
@@ -74,7 +75,32 @@ function Model() {
   );
 }
 
-export default function Avatar3D({ accent }: { accent: string }) {
+class ModelErrorBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode; resetKey: string },
+  { errored: boolean }
+> {
+  state = { errored: false };
+  static getDerivedStateFromError() {
+    return { errored: true };
+  }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.errored) {
+      this.setState({ errored: false });
+    }
+  }
+  render() {
+    if (this.state.errored) return this.props.fallback;
+    return this.props.children;
+  }
+}
+
+export default function Avatar3D({
+  accent,
+  gender,
+}: {
+  accent: string;
+  gender: "male" | "female";
+}) {
   const [supported, setSupported] = useState<boolean | null>(null);
   useEffect(() => setSupported(detectWebGL()), []);
 
@@ -89,6 +115,8 @@ export default function Avatar3D({ accent }: { accent: string }) {
     );
   }
   if (supported === null) return null;
+
+  const url = gender === "female" ? FEMALE_URL : MALE_URL;
 
   return (
     <Canvas
@@ -114,10 +142,17 @@ export default function Avatar3D({ accent }: { accent: string }) {
       <pointLight position={[-3, 2, -2]} intensity={1.6} color={accent} />
       <pointLight position={[3, -1, -3]} intensity={0.7} color="#ff5a28" />
 
-      <Suspense fallback={null}>
-        <Model />
-        <ContactShadows position={[0, -TARGET_HEIGHT / 2, 0]} opacity={0.55} scale={5} blur={2.6} far={3} />
-      </Suspense>
+      <ModelErrorBoundary
+        resetKey={url}
+        fallback={
+          <FallbackText text={gender === "female" ? "Female model coming soon" : "Model unavailable"} />
+        }
+      >
+        <Suspense fallback={null}>
+          <Model key={url} url={url} />
+          <ContactShadows position={[0, -TARGET_HEIGHT / 2, 0]} opacity={0.55} scale={5} blur={2.6} far={3} />
+        </Suspense>
+      </ModelErrorBoundary>
 
       <OrbitControls
         target={[0, 0, 0]}
@@ -131,5 +166,43 @@ export default function Avatar3D({ accent }: { accent: string }) {
         rotateSpeed={0.6}
       />
     </Canvas>
+  );
+}
+
+function FallbackText({ text }: { text: string }) {
+  return (
+    <group>
+      <mesh position={[0, 0, 0]}>
+        <planeGeometry args={[3, 0.5]} />
+        <meshBasicMaterial transparent opacity={0} />
+      </mesh>
+      <Html text={text} />
+    </group>
+  );
+}
+
+function Html({ text }: { text: string }) {
+  // simple sprite-style label using a canvas texture
+  const texture = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 1024;
+    c.height = 128;
+    const ctx = c.getContext("2d")!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.font = "600 56px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, c.width / 2, c.height / 2);
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 4;
+    return tex;
+  }, [text]);
+
+  return (
+    <mesh>
+      <planeGeometry args={[3.6, 0.45]} />
+      <meshBasicMaterial map={texture} transparent />
+    </mesh>
   );
 }

@@ -9,55 +9,13 @@ import {
   Save,
 } from "lucide-react";
 import heroImg from "@assets/ChatGPT_Image_Apr_23,_2026,_11_40_33_PM_1776989655009.png";
-import {
-  BodySlim,
-  BodyAthletic,
-  BodyAverage,
-  BodyBulky,
-  BodyHeavy,
-  OutfitTrack,
-  OutfitStreet,
-  OutfitCasual,
-  OutfitSuit,
-  OutfitTactical,
-  AccShades,
-  AccChain,
-  AccHat,
-  AccWatch,
-  AccBackpack,
-} from "@/components/option-art";
 import Avatar3D from "@/components/avatar3d";
 
-type Option = {
-  id: string;
-  label: string;
-  icon: React.ReactNode;
-};
+type Gender = "male" | "female";
 
-const ART_CLASS = "w-9 h-9";
-
-const BODY_TYPES: Option[] = [
-  { id: "b1", label: "Slim", icon: <BodySlim className={ART_CLASS} /> },
-  { id: "b2", label: "Athletic", icon: <BodyAthletic className={ART_CLASS} /> },
-  { id: "b3", label: "Average", icon: <BodyAverage className={ART_CLASS} /> },
-  { id: "b4", label: "Bulky", icon: <BodyBulky className={ART_CLASS} /> },
-  { id: "b5", label: "Heavy", icon: <BodyHeavy className={ART_CLASS} /> },
-];
-
-const OUTFITS: Option[] = [
-  { id: "o1", label: "Vice Track", icon: <OutfitTrack className={ART_CLASS} /> },
-  { id: "o2", label: "Street", icon: <OutfitStreet className={ART_CLASS} /> },
-  { id: "o3", label: "Casual", icon: <OutfitCasual className={ART_CLASS} /> },
-  { id: "o4", label: "Suit", icon: <OutfitSuit className={ART_CLASS} /> },
-  { id: "o5", label: "Tactical", icon: <OutfitTactical className={ART_CLASS} /> },
-];
-
-const ACCESSORIES: Option[] = [
-  { id: "a1", label: "Shades", icon: <AccShades className={ART_CLASS} /> },
-  { id: "a2", label: "Chain", icon: <AccChain className={ART_CLASS} /> },
-  { id: "a3", label: "Hat", icon: <AccHat className={ART_CLASS} /> },
-  { id: "a4", label: "Watch", icon: <AccWatch className={ART_CLASS} /> },
-  { id: "a5", label: "Backpack", icon: <AccBackpack className={ART_CLASS} /> },
+const GENDERS: { id: Gender; label: string }[] = [
+  { id: "male", label: "Male" },
+  { id: "female", label: "Female" },
 ];
 
 const NEON_COLORS = [
@@ -69,41 +27,16 @@ const NEON_COLORS = [
   { id: "n6", color: "#6c4bd4", name: "Ultraviolet" },
 ];
 
-const BODY_ART: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
-  b1: BodySlim, b2: BodyAthletic, b3: BodyAverage, b4: BodyBulky, b5: BodyHeavy,
-};
-const OUTFIT_ART: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
-  o1: OutfitTrack, o2: OutfitStreet, o3: OutfitCasual, o4: OutfitSuit, o5: OutfitTactical,
-};
-const ACC_ART: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
-  a1: AccShades, a2: AccChain, a3: AccHat, a4: AccWatch, a5: AccBackpack,
-};
-
-const BODY_LABELS: Record<string, string> = {
-  b1: "Slim", b2: "Athletic", b3: "Average", b4: "Bulky", b5: "Heavy",
-};
-const OUTFIT_LABELS: Record<string, string> = {
-  o1: "Vice Track", o2: "Street", o3: "Casual", o4: "Suit", o5: "Tactical",
-};
-const ACC_LABELS: Record<string, string> = {
-  a1: "Shades", a2: "Chain", a3: "Hat", a4: "Watch", a5: "Backpack",
-};
-
 function AvatarStage({
-  bodyId,
-  outfitId,
-  accessoryId,
+  gender,
   accent,
 }: {
-  bodyId: string;
-  outfitId: string;
-  accessoryId: string;
+  gender: Gender;
   accent: string;
 }) {
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center pl-[420px] pr-[340px] pointer-events-none">
       <div className="relative flex flex-col items-center">
-        {/* Pedestal glow */}
         <div
           className="absolute -bottom-6 w-[360px] h-[80px] rounded-[50%] blur-2xl opacity-70"
           style={{ background: `radial-gradient(closest-side, ${accent}cc, transparent)` }}
@@ -113,23 +46,22 @@ function AvatarStage({
           style={{ background: `radial-gradient(closest-side, ${accent}66, transparent)` }}
         />
 
-        {/* 3D character canvas */}
         <div
           className="relative pointer-events-auto"
           style={{ width: 640, height: 760 }}
         >
-          <Avatar3D accent={accent} />
+          <Avatar3D accent={accent} gender={gender} />
         </div>
 
-        {/* Caption */}
         <div className="mt-6 text-center pointer-events-auto">
           <div className="text-[10px] tracking-[0.3em] text-white/45 mb-1.5">
             CURRENT BUILD
           </div>
-          <div className="text-[13px] tracking-[0.18em] font-semibold text-white/85">
-            {BODY_LABELS[bodyId]} ·{" "}
-            <span style={{ color: accent }}>{OUTFIT_LABELS[outfitId]}</span> ·{" "}
-            {ACC_LABELS[accessoryId]}
+          <div
+            className="text-[13px] tracking-[0.18em] font-semibold"
+            style={{ color: accent }}
+          >
+            {gender === "male" ? "Male" : "Female"}
           </div>
         </div>
       </div>
@@ -145,28 +77,83 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-function OptionTile({
+function GenderTile({
   active,
   onClick,
-  children,
-  ariaLabel,
+  label,
+  accent,
+  variant,
 }: {
   active: boolean;
   onClick: () => void;
-  children: React.ReactNode;
-  ariaLabel: string;
+  label: string;
+  accent: string;
+  variant: Gender;
 }) {
   return (
     <button
       type="button"
-      aria-label={ariaLabel}
+      aria-label={label}
       aria-pressed={active}
       onClick={onClick}
       data-active={active}
-      className="swatch-tile group relative aspect-square w-full rounded-md flex items-center justify-center text-white/75 hover:text-white transition outline-none"
+      className="swatch-tile group relative h-28 w-full rounded-md flex flex-col items-center justify-center gap-2 text-white/75 hover:text-white transition outline-none"
+      style={
+        active
+          ? {
+              boxShadow: `inset 0 0 0 1px ${accent}aa, 0 0 24px ${accent}33`,
+            }
+          : undefined
+      }
     >
-      {children}
+      <GenderIcon variant={variant} active={active} accent={accent} />
+      <span className="text-[12px] tracking-[0.18em] font-semibold uppercase">
+        {label}
+      </span>
     </button>
+  );
+}
+
+function GenderIcon({
+  variant,
+  active,
+  accent,
+}: {
+  variant: Gender;
+  active: boolean;
+  accent: string;
+}) {
+  const stroke = active ? accent : "rgba(255,255,255,0.7)";
+  if (variant === "male") {
+    return (
+      <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+        <circle cx="20" cy="11" r="5.5" stroke={stroke} strokeWidth="2" />
+        <path
+          d="M9 33c0-6 5-10 11-10s11 4 11 10"
+          stroke={stroke}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M14 33v-3M26 33v-3"
+          stroke={stroke}
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+      <circle cx="20" cy="11" r="5.5" stroke={stroke} strokeWidth="2" />
+      <path
+        d="M12 34l3-12c.6-2.4 2.7-4 5-4h0c2.3 0 4.4 1.6 5 4l3 12"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -195,9 +182,7 @@ function fmtCountdown(totalSec: number) {
 }
 
 export default function AvatarPage() {
-  const [body, setBody] = useState("b5");
-  const [outfit, setOutfit] = useState("o1");
-  const [accessory, setAccessory] = useState("a1");
+  const [gender, setGender] = useState<Gender>("male");
   const [neon, setNeon] = useState("n1");
   const [savedFlash, setSavedFlash] = useState(false);
   const [seconds, setSeconds] = useState(12 * 3600 + 45 * 60 + 22);
@@ -220,9 +205,7 @@ export default function AvatarPage() {
   };
 
   const handleReset = () => {
-    setBody("b3");
-    setOutfit("o3");
-    setAccessory("a1");
+    setGender("male");
     setNeon("n1");
   };
 
@@ -231,12 +214,10 @@ export default function AvatarPage() {
       className="relative h-screen w-screen overflow-hidden text-white"
       style={
         {
-          // dynamic accent for glows
           ["--accent-rgb" as string]: accentColor,
         } as React.CSSProperties
       }
     >
-      {/* Background image (blurred environment) */}
       <img
         src={heroImg}
         alt=""
@@ -244,7 +225,6 @@ export default function AvatarPage() {
         className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none scale-110 blur-2xl opacity-55"
         draggable={false}
       />
-      {/* Vignettes & color wash */}
       <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/40 pointer-events-none" />
       <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/30 to-transparent pointer-events-none" />
       <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/80 pointer-events-none" />
@@ -255,15 +235,8 @@ export default function AvatarPage() {
         }}
       />
 
-      {/* Center avatar stage */}
-      <AvatarStage
-        bodyId={body}
-        outfitId={outfit}
-        accessoryId={accessory}
-        accent={accentColor}
-      />
+      <AvatarStage gender={gender} accent={accentColor} />
 
-      {/* Top bar */}
       <header className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-8 py-6">
         <div className="flex items-center gap-2">
           <span className="font-extrabold tracking-tight text-xl">
@@ -295,7 +268,6 @@ export default function AvatarPage() {
         </div>
       </header>
 
-      {/* Left panel - Customization */}
       <aside className="absolute top-0 left-0 h-full z-20 w-[420px] max-w-[42vw] panel border-r border-white/5 px-8 pt-24 pb-6 flex flex-col">
         <div className="flex items-center gap-3 mb-3 text-white/55">
           <Grid3x3 className="w-3.5 h-3.5" />
@@ -307,55 +279,23 @@ export default function AvatarPage() {
           YOUR <span className="text-vice-gradient">AVATAR</span>
         </h1>
         <p className="text-[13px] leading-relaxed text-white/55 max-w-[300px] mb-7">
-          This is your digital you in Vice City. Customize your look,
-          reps and style. You earn it, you wear it.
+          This is your digital you in Vice City. Pick your character
+          and accent — own your style.
         </p>
 
         <div className="flex-1 overflow-y-auto scroll-thin pr-1 -mr-2 space-y-6">
           <section>
-            <SectionLabel>BODY TYPE</SectionLabel>
-            <div className="grid grid-cols-5 gap-2">
-              {BODY_TYPES.map((o) => (
-                <OptionTile
-                  key={o.id}
-                  ariaLabel={o.label}
-                  active={body === o.id}
-                  onClick={() => setBody(o.id)}
-                >
-                  {o.icon}
-                </OptionTile>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <SectionLabel>OUTFIT</SectionLabel>
-            <div className="grid grid-cols-5 gap-2">
-              {OUTFITS.map((o) => (
-                <OptionTile
-                  key={o.id}
-                  ariaLabel={o.label}
-                  active={outfit === o.id}
-                  onClick={() => setOutfit(o.id)}
-                >
-                  {o.icon}
-                </OptionTile>
-              ))}
-            </div>
-          </section>
-
-          <section>
-            <SectionLabel>ACCESSORIES</SectionLabel>
-            <div className="grid grid-cols-5 gap-2">
-              {ACCESSORIES.map((o) => (
-                <OptionTile
-                  key={o.id}
-                  ariaLabel={o.label}
-                  active={accessory === o.id}
-                  onClick={() => setAccessory(o.id)}
-                >
-                  {o.icon}
-                </OptionTile>
+            <SectionLabel>CHARACTER</SectionLabel>
+            <div className="grid grid-cols-2 gap-3">
+              {GENDERS.map((g) => (
+                <GenderTile
+                  key={g.id}
+                  variant={g.id}
+                  label={g.label}
+                  accent={accentColor}
+                  active={gender === g.id}
+                  onClick={() => setGender(g.id)}
+                />
               ))}
             </div>
           </section>
@@ -406,7 +346,6 @@ export default function AvatarPage() {
         </div>
       </aside>
 
-      {/* Right panel - Reputation */}
       <aside className="absolute top-28 right-8 z-20 w-[300px] panel border border-white/8 rounded-xl p-5">
         <div className="flex items-center gap-3 text-[11px] tracking-[0.22em] font-semibold text-white/45 mb-4">
           <span>REPUTATION</span>
