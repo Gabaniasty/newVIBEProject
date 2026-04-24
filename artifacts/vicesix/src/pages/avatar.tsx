@@ -116,7 +116,7 @@ function AvatarStage({
         {/* 3D character canvas */}
         <div
           className="relative pointer-events-auto"
-          style={{ width: 520, height: 600 }}
+          style={{ width: 640, height: 760 }}
         >
           <Avatar3D
             bodyId={bodyId}

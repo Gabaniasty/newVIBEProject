@@ -597,7 +597,7 @@ export default function Avatar3D({
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 0.4, 9], fov: 28 }}
+      camera={{ position: [0, 0.0, 10.5], fov: 32 }}
       gl={{ antialias: true, alpha: true, premultipliedAlpha: false }}
       onCreated={({ gl, scene }) => {
         scene.background = null;
@@ -617,14 +617,14 @@ export default function Avatar3D({
       <pointLight position={[3, -1, -3]} intensity={0.7} color={"#ff5a28"} />
 
       <Suspense fallback={null}>
-        <group scale={0.85}>
+        <group scale={0.78} position={[0, 0.1, 0]}>
           <Character bodyId={bodyId} outfitId={outfitId} accessoryId={accessoryId} accent={accent} />
         </group>
-        <ContactShadows position={[0, -1.05, 0]} opacity={0.5} scale={5} blur={2.6} far={2.5} />
+        <ContactShadows position={[0, -0.85, 0]} opacity={0.5} scale={5} blur={2.6} far={2.5} />
       </Suspense>
 
       <OrbitControls
-        target={[0, 0.2, 0]}
+        target={[0, 0.0, 0]}
         enablePan={false}
         enableZoom={false}
         minPolarAngle={Math.PI / 2.6}
