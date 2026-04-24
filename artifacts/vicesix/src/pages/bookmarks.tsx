@@ -1,0 +1,40 @@
+import { useQuery } from "@tanstack/react-query";
+import { Bookmark } from "lucide-react";
+import DashboardLayout from "@/components/layout/dashboard-layout";
+import ThreadCard from "@/components/forum/thread-card";
+import { api } from "@/lib/api";
+
+export default function BookmarksPage() {
+  const queryKey = ["bookmarks"];
+  const { data, isLoading } = useQuery({
+    queryKey,
+    queryFn: api.getBookmarks,
+  });
+
+  const threads = data?.threads ?? [];
+
+  return (
+    <DashboardLayout>
+      <div className="max-w-[720px] mx-auto px-6 py-6">
+        <header className="mb-6 flex items-center gap-3">
+          <Bookmark className="w-5 h-5 text-[#ff3b8a]" />
+          <h1 className="text-[20px] font-bold text-white">Bookmarks</h1>
+        </header>
+
+        {isLoading ? (
+          <div className="flex justify-center py-20">
+            <div className="w-8 h-8 rounded-full border-2 border-[#ff3b8a] border-t-transparent animate-spin" />
+          </div>
+        ) : threads.length === 0 ? (
+          <p className="text-white/40 text-[13px] py-10 text-center">No bookmarks yet.</p>
+        ) : (
+          <div className="space-y-3">
+            {threads.map((t) => (
+              <ThreadCard key={t.id} thread={t} queryKey={queryKey} />
+            ))}
+          </div>
+        )}
+      </div>
+    </DashboardLayout>
+  );
+}

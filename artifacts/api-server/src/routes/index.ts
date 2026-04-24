@@ -1,0 +1,40 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health.js";
+import authRouter from "./auth.js";
+import meRouter from "./me.js";
+import threadsRouter from "./threads.js";
+import boostsRouter from "./boosts.js";
+import crewsRouter from "./crews.js";
+import missionsRouter from "./missions.js";
+import leaderboardRouter from "./leaderboard.js";
+import storeRouter from "./store.js";
+import eventsRouter from "./events.js";
+import usersRouter from "./users.js";
+import reactionsRouter from "./reactions.js";
+import socialRouter from "./social.js";
+import notificationsRouter from "./notifications.js";
+import searchRouter from "./search.js";
+import pollsRouter from "./polls.js";
+import modRouter from "./mod.js";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(authRouter);
+router.use(meRouter);
+router.use(threadsRouter);
+router.use(boostsRouter);
+router.use(crewsRouter);
+router.use(missionsRouter);
+router.use(leaderboardRouter);
+router.use(storeRouter);
+router.use(eventsRouter);
+router.use(usersRouter);
+router.use(reactionsRouter);
+router.use(socialRouter);
+router.use(notificationsRouter);
+router.use(searchRouter);
+router.use(pollsRouter);
+router.use(modRouter);
+
+export default router;

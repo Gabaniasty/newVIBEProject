@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+
+export default function LoginPage() {
+  const [, navigate] = useLocation();
+  const queryClient = useQueryClient();
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: api.login,
+    onSuccess: ({ user }) => {
+      queryClient.setQueryData(["me"], user);
+      navigate("/");
+    },
+  });
+
+  const errMsg =
+    error && "data" in error
+      ? (error as { data: { error?: string } }).data?.error
+      : error?.message;
+
+  return (
+    <div className="min-h-screen flex overflow-hidden bg-[#08080d]">
+      <div className="hidden lg:block lg:flex-1 relative overflow-hidden">
+        <img
+          src="/hero.jpg"
+          alt="VICE SIX Forums"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(90deg,transparent 55%,rgba(8,8,13,0.95) 88%,rgba(8,8,13,1) 100%), linear-gradient(180deg,transparent 30%,rgba(0,0,0,0.35) 100%)",
+          }}
+        />
+      </div>
+
+      <div className="relative w-full lg:w-[440px] flex-shrink-0 flex flex-col justify-center px-10 py-12">
+        <div className="lg:hidden absolute inset-0 -z-10">
+          <img
+            src="/hero.jpg"
+            alt=""
+            className="w-full h-full object-cover object-center opacity-20"
+          />
+          <div className="absolute inset-0 bg-[#08080d]/80" />
+        </div>
+
+        <div className="mb-10">
+          <span className="font-extrabold tracking-tight text-[32px] text-white leading-none">
+            VICE
+            <span
+              style={{
+                background: "#ff3b8a",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}
+            >
+              SIX
+            </span>
+          </span>
+          <p className="mt-3 text-[14px] text-white/45 leading-relaxed">
+            Welcome back. Sign in to access the forums.
+          </p>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            mutate({ username: username.trim(), password });
+          }}
+          className="space-y-5"
+        >
+          <div>
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
+              USERNAME
+            </label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              required
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[14px] text-white placeholder-white/25 focus:outline-none focus:border-[#ff3b8a]/60 focus:ring-1 focus:ring-[#ff3b8a]/25 transition"
+              placeholder="your_handle"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] tracking-[0.18em] text-white/50 font-semibold mb-2">
+              PASSWORD
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+              className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3 text-[14px] text-white placeholder-white/25 focus:outline-none focus:border-[#ff3b8a]/60 focus:ring-1 focus:ring-[#ff3b8a]/25 transition"
+              placeholder="••••••••"
+            />
+          </div>
+
+          {errMsg && (
+            <p className="text-[12px] text-red-400 bg-red-500/10 rounded-lg px-3 py-2">
+              {errMsg}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={isPending}
+            className="w-full py-3.5 rounded-lg text-white text-[13px] tracking-[0.18em] font-bold uppercase disabled:opacity-50 transition"
+            style={{
+              background: "#ff3b8a",
+              boxShadow: "0 8px 30px rgba(255,47,166,0.35)",
+            }}
+          >
+            {isPending ? "Signing in…" : "Sign In"}
+          </button>
+        </form>
+
+        <p className="mt-8 text-[12px] text-white/35">
+          No account?{" "}
+          <button
+            type="button"
+            onClick={() => navigate("/signup")}
+            className="text-[#ff3b8a] hover:underline font-semibold"
+          >
+            Create one
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+}

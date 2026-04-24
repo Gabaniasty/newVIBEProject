@@ -1,0 +1,261 @@
+Build and implement a highly interactive, gamified community platform/forum centered around Grand Theft Auto VI, combining a modern forum system with RPG-style progression like habitica.com, stats, boosts, and social dynamics.
+
+The system must build on an existing foundation:
+
+Users select male or female character
+A 3D avatar model is displayed
+A right-side statistics panel exists showing XP, stats, and active boosts
+
+Expand this into a deep, scalable ecosystem that maximizes engagement, retention, and social competition.
+
+🌆 1. CORE PLATFORM ARCHITECTURE
+Main Layout
+Center Feed: Threads, posts, media
+Right Panel (Persistent):
+XP bar
+Stats
+Active boosts
+Level + rank
+Left Sidebar:
+Navigation (categories, crews, profile, events, leaderboard)
+🔁 2. USER FLOW SYSTEM
+Entry Flow
+Landing page (news, hype, CTA)
+Signup/Login
+Character selection (already implemented)
+Redirect to main dashboard
+First-Time User Experience
+Intro quest: “Make your first post”
+Starter boost activated automatically
+Guided UI hints
+🧍 3. CHARACTER SYSTEM (EXTENDED)
+Avatar Identity
+Male / Female selection (already exists)
+Future expansion:
+Cosmetic layers (clothing, accessories, vehicles, properties)
+Passive Perks (Balanced)
+Male
++5% XP from threads
++2% influence gain
+Female
++5% XP from comments
++2% reputation gain
+
+👉 These should NEVER create imbalance — only slight playstyle bias
+
+📊 4. CORE STAT SYSTEM (CRITICAL)
+
+Your right panel should dynamically update these:
+
+Primary Stats
+XP (Experience)
+Earned from:
+Posting
+Commenting
+Receiving upvotes
+Daily activity
+Drives leveling
+Reputation
+Measures community trust
+Increases:
+Upvotes
+High-quality posts
+Decreases:
+Reports
+Downvotes
+Unlocks:
+Permissions
+Visibility boost
+Influence
+Measures impact on discussions
+Increases when:
+Posts trend
+Threads get high engagement
+Affects:
+Post ranking algorithm
+Credibility
+Measures accuracy and value
+Increased by:
+Informative posts
+Verified content
+Decreased by:
+Misinformation flags
+Engagement Score
+Based on:
+Daily activity
+Consistency
+Interaction diversity
+Secondary Stats
+Threads Created
+Comments Posted
+Upvotes Received
+Downvotes Received
+Avg Post Performance
+Best Thread (by engagement)
+Daily Streak
+Weekly Activity Score
+⚡ 5. BOOST SYSTEM (HIGH IMPACT FEATURE)
+
+Boosts are temporary modifiers that create strategy and addiction loops.
+
+Boost Mechanics
+Duration-based (e.g., 30 min, 24h)
+Stackable with limits
+Visible in right panel
+Earned via:
+Activity
+Events
+Purchases
+Streaks
+Boost Categories
+🔥 Activity Boosts
+Hype Mode
++25% XP in trending threads
+Rapid Poster
+Bonus XP for frequent posting (anti-spam capped)
+💬 Social Boosts
+Crowd Favorite
++20% reputation from upvotes
+Magnet
+Increased chance of replies
+🧠 Content Boosts
+Theory Master
+Boost in theory category
+News Breaker
+Extra rewards for early posts on new topics
+⏱️ Time-Based Boosts
+Streak Multiplier
+Scaling XP bonus (1.1x → 2.0x)
+Off-Hours Bonus
+Boost for posting during low traffic
+🎯 Risk/Reward Boosts
+All-In
+Double XP, but double penalty on downvotes
+Hot Take
+Massive XP if post succeeds, penalty if not
+💬 6. FORUM ENGINE (CORE PRODUCT)
+Features
+Thread creation
+Nested comments
+Upvote/downvote system
+Media support (images, clips)
+Tagging system
+Categories
+News
+Leaks
+Theories
+Gameplay
+GTA Online
+Memes
+Media
+Smart Feed Algorithm
+
+Ranking based on:
+
+Engagement velocity
+User influence
+Reputation weight
+Recency
+🏆 7. PROGRESSION SYSTEM
+Leveling
+XP → Level
+Level curve increases progressively
+Unlock System
+
+At higher levels:
+
+Post polls
+Upload media
+Create private threads
+Access elite forums
+Rank Titles
+Street Rookie
+Hustler
+Wheelman
+Shot Caller
+Mastermind
+Kingpin
+Vice Legend
+💰 8. ECONOMY SYSTEM
+Currency: Vice Coins
+
+Earn via:
+
+Activity
+Achievements
+Events
+
+Spend on:
+
+Cosmetics
+Boosts
+Profile upgrades
+Exclusive areas
+👥 9. CREW SYSTEM (SOCIAL CORE)
+Features
+Create/join crews
+Private chats/forums
+Shared identity
+Crew Progression
+Crew XP
+Crew leaderboard
+Weekly competitions
+Crew Activities
+Posting challenges
+Engagement battles
+Content contests
+📅 10. LIVE EVENTS SYSTEM
+GTA 6 countdown
+Trailer discussions
+Dev updates from Rockstar Games
+Event Mechanics
+Limited-time boosts
+Event-exclusive rewards
+Surge in XP opportunities
+🔔 11. ENGAGEMENT SYSTEMS
+Daily Missions
+Post once
+Comment 3 times
+Earn 10 upvotes
+Weekly Missions
+Reach XP milestone
+Create trending thread
+Streak System
+Daily login streak
+Multiplier rewards
+🛡️ 12. MODERATION SYSTEM
+Automated Systems
+Toxicity detection
+Spam filtering
+Reputation-Based Moderation
+High-rep users:
+Flag content with weight
+Help curate feed
+Penalties
+XP reduction
+Reputation loss
+Temporary visibility suppression
+🎨 13. CUSTOMIZATION SYSTEM
+Avatar cosmetics
+Profile themes
+UI skins (Vice City neon, dark mode, etc.)
+📈 14. LEADERBOARD SYSTEM
+Global leaderboard
+Category-specific rankings
+Crew rankings
+🧠 15. CORE DESIGN PRINCIPLE
+
+Every action must:
+
+Reward engagement
+Feed progression
+Influence social status
+Encourage return behavior
+🚀 FINAL GOAL
+
+Create a system where:
+
+Users feel like they are progressing a character just by using a forum
+Social hierarchy emerges naturally
+Engagement becomes competitive and strategic
+The hype cycle of GTA 6 is amplified into a long-term community ecosystem
