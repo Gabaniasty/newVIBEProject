@@ -597,7 +597,7 @@ export default function Avatar3D({
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 0.3, 4.2], fov: 32 }}
+      camera={{ position: [0, 0.0, 7.5], fov: 30 }}
       gl={{ antialias: true, alpha: true }}
       style={{ width: "100%", height: "100%" }}
     >
@@ -620,6 +620,7 @@ export default function Avatar3D({
       </Suspense>
 
       <OrbitControls
+        target={[0, 0.2, 0]}
         enablePan={false}
         enableZoom={false}
         minPolarAngle={Math.PI / 2.6}
