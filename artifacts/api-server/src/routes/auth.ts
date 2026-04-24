@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   activateStarterBoost,
   checkAndUpdateStreak,
+  awardXp,
   PUBLIC_USER_FIELDS,
 } from "../lib/xp.js";
 
@@ -76,6 +77,13 @@ router.post("/auth/signup", async (req, res) => {
     .returning(PUBLIC_USER_FIELDS);
 
   await activateStarterBoost(user.id);
+
+  await awardXp({
+    userId: user.id,
+    baseAmount: 15,
+    eventType: "login",
+    gender: user.gender,
+  });
 
   const token = randomUUID();
   const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);

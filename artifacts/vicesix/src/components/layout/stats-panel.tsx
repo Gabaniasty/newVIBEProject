@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Star,
   Moon,
@@ -110,7 +110,7 @@ export default function StatsPanel() {
   const [tick, setTick] = useState(0);
   const [showActivate, setShowActivate] = useState(false);
   const [levelUpFlash, setLevelUpFlash] = useState(false);
-  const prevLevel = user?.level ?? 1;
+  const prevLevelRef = useRef<number | null>(null);
 
   const { data: liveUser } = useQuery({
     queryKey: ["me"],
@@ -121,10 +121,13 @@ export default function StatsPanel() {
   });
 
   useEffect(() => {
-    if (liveUser && liveUser.level > prevLevel) {
+    if (!liveUser) return;
+    const prev = prevLevelRef.current;
+    if (prev !== null && liveUser.level > prev) {
       setLevelUpFlash(true);
       setTimeout(() => setLevelUpFlash(false), 1500);
     }
+    prevLevelRef.current = liveUser.level;
   }, [liveUser?.level]);
 
   const { data: boostsData } = useQuery({
