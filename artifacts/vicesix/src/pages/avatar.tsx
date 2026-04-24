@@ -25,10 +25,8 @@ import {
   AccHat,
   AccWatch,
   AccBackpack,
-  BodyGroup,
-  OutfitGroup,
-  AccessoryGroup,
 } from "@/components/option-art";
+import Avatar3D from "@/components/avatar3d";
 
 type Option = {
   id: string;
@@ -102,9 +100,6 @@ function AvatarStage({
   accessoryId: string;
   accent: string;
 }) {
-  // Backpack renders behind body; all others render on top.
-  const accessoryBehind = accessoryId === "a5";
-
   return (
     <div className="absolute inset-0 z-10 flex items-center justify-center pl-[420px] pr-[340px] pointer-events-none">
       <div className="relative flex flex-col items-center">
@@ -118,26 +113,18 @@ function AvatarStage({
           style={{ background: `radial-gradient(closest-side, ${accent}66, transparent)` }}
         />
 
-        {/* One shared SVG so everything aligns to the same skeleton */}
-        <svg
-          viewBox="0 0 64 64"
-          width={460}
-          height={460}
-          className="relative"
-          style={{
-            color: "#fff",
-            filter: `drop-shadow(0 0 18px ${accent}99)`,
-          }}
+        {/* 3D character canvas */}
+        <div
+          className="relative pointer-events-auto"
+          style={{ width: 520, height: 600 }}
         >
-          {accessoryBehind && (
-            <AccessoryGroup id={accessoryId} accent={accent} bodyId={bodyId} />
-          )}
-          <BodyGroup id={bodyId} />
-          <OutfitGroup id={outfitId} accent={accent} bodyId={bodyId} />
-          {!accessoryBehind && (
-            <AccessoryGroup id={accessoryId} accent={accent} bodyId={bodyId} />
-          )}
-        </svg>
+          <Avatar3D
+            bodyId={bodyId}
+            outfitId={outfitId}
+            accessoryId={accessoryId}
+            accent={accent}
+          />
+        </div>
 
         {/* Caption */}
         <div className="mt-6 text-center pointer-events-auto">
