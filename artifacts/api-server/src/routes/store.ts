@@ -9,6 +9,7 @@ import {
 } from "@workspace/db";
 import { eq, and, gte, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
+import { BOOST_TYPES, type BoostType } from "../lib/xp.js";
 
 const router = Router();
 

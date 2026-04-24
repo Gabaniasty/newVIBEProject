@@ -245,7 +245,7 @@ export const api = {
     apiFetch<{ daily: Mission[]; weekly: Mission[] }>("/me/missions"),
 
   claimMission: (id: string) =>
-    apiFetch<{ success: boolean; xpAwarded: number }>(`/me/missions/${id}/claim`, {
+    apiFetch<{ success: boolean; xpAwarded: number; coinsAwarded: number }>(`/me/missions/${id}/claim`, {
       method: "POST",
     }),
 
