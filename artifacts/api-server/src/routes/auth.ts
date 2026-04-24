@@ -19,11 +19,13 @@ function setSessionCookie(res: import("express").Response, token: string) {
   });
 }
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex color");
+
 const signupSchema = z.object({
   username: z.string().min(3).max(32).regex(/^[a-zA-Z0-9_]+$/),
   password: z.string().min(6).max(128),
   gender: z.enum(["male", "female"]).default("male"),
-  neonColor: z.string().default("#ff2fa6"),
+  neonColor: hexColor.default("#ff2fa6"),
 });
 
 const loginSchema = z.object({
