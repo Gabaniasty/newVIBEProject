@@ -30,7 +30,7 @@ async function apiFetch<T>(
   }
 
   const text = await res.text();
-  return text ? JSON.parse(text) : undefined;
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export const api = {
