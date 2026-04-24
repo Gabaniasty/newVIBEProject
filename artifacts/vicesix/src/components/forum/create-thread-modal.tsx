@@ -22,14 +22,15 @@ export default function CreateThreadModal({ open, onClose, queryKey }: Props) {
       setTitle("");
       setCategory("News");
       setBody("");
+      const page1Key = [...queryKey.slice(0, 3), 1];
       queryClient.setQueryData<{ threads: import("@/lib/api").ThreadSummary[]; page: number; limit: number }>(
-        queryKey,
+        page1Key,
         (old) => {
           if (!old) return old;
           return { ...old, threads: [thread, ...old.threads] };
         },
       );
-      queryClient.invalidateQueries({ queryKey });
+      queryClient.invalidateQueries({ queryKey: ["threads"] });
       onClose();
     },
   });
