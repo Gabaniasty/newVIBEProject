@@ -252,74 +252,81 @@ async function handleVote(
   value: 1 | -1 | 0,
   res: import("express").Response,
 ) {
-  const [existing] = await db
-    .select()
-    .from(votesTable)
-    .where(
-      and(
-        eq(votesTable.userId, userId),
-        eq(votesTable.targetType, targetType),
-        eq(votesTable.targetId, targetId),
-      ),
-    )
-    .limit(1);
-
-  const oldValue = existing?.value ?? 0;
-
-  const isToggle = value !== 0 && value === oldValue;
-  const effectiveValue = isToggle ? 0 : value;
-  const delta = effectiveValue - oldValue;
-
-  if (effectiveValue === 0) {
-    await db
-      .delete(votesTable)
+  const { newScore, effectiveValue } = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select()
+      .from(votesTable)
       .where(
         and(
           eq(votesTable.userId, userId),
           eq(votesTable.targetType, targetType),
           eq(votesTable.targetId, targetId),
         ),
-      );
-  } else {
-    await db
-      .insert(votesTable)
-      .values({ userId, targetType, targetId, value: effectiveValue })
-      .onConflictDoUpdate({
-        target: [votesTable.userId, votesTable.targetType, votesTable.targetId],
-        set: { value: effectiveValue },
-      });
-  }
+      )
+      .limit(1);
 
-  if (delta !== 0) {
-    if (targetType === "thread") {
-      await db
-        .update(threadsTable)
-        .set({ score: sql`${threadsTable.score} + ${delta}` })
-        .where(eq(threadsTable.id, targetId));
+    const oldValue = existing?.value ?? 0;
+    const isToggle = value !== 0 && value === oldValue;
+    const effectiveValue = isToggle ? 0 : value;
+    const delta = effectiveValue - oldValue;
+
+    if (effectiveValue === 0) {
+      await tx
+        .delete(votesTable)
+        .where(
+          and(
+            eq(votesTable.userId, userId),
+            eq(votesTable.targetType, targetType),
+            eq(votesTable.targetId, targetId),
+          ),
+        );
     } else {
-      await db
-        .update(commentsTable)
-        .set({ score: sql`${commentsTable.score} + ${delta}` })
-        .where(eq(commentsTable.id, targetId));
+      await tx
+        .insert(votesTable)
+        .values({ userId, targetType, targetId, value: effectiveValue })
+        .onConflictDoUpdate({
+          target: [votesTable.userId, votesTable.targetType, votesTable.targetId],
+          set: { value: effectiveValue },
+        });
     }
-  }
 
-  let newScore = 0;
-  if (targetType === "thread") {
-    const [row] = await db
-      .select({ score: threadsTable.score })
-      .from(threadsTable)
-      .where(eq(threadsTable.id, targetId))
-      .limit(1);
-    newScore = row?.score ?? 0;
-  } else {
-    const [row] = await db
-      .select({ score: commentsTable.score })
-      .from(commentsTable)
-      .where(eq(commentsTable.id, targetId))
-      .limit(1);
-    newScore = row?.score ?? 0;
-  }
+    let newScore = 0;
+    if (delta !== 0) {
+      if (targetType === "thread") {
+        const [row] = await tx
+          .update(threadsTable)
+          .set({ score: sql`${threadsTable.score} + ${delta}` })
+          .where(eq(threadsTable.id, targetId))
+          .returning({ score: threadsTable.score });
+        newScore = row?.score ?? 0;
+      } else {
+        const [row] = await tx
+          .update(commentsTable)
+          .set({ score: sql`${commentsTable.score} + ${delta}` })
+          .where(eq(commentsTable.id, targetId))
+          .returning({ score: commentsTable.score });
+        newScore = row?.score ?? 0;
+      }
+    } else {
+      if (targetType === "thread") {
+        const [row] = await tx
+          .select({ score: threadsTable.score })
+          .from(threadsTable)
+          .where(eq(threadsTable.id, targetId))
+          .limit(1);
+        newScore = row?.score ?? 0;
+      } else {
+        const [row] = await tx
+          .select({ score: commentsTable.score })
+          .from(commentsTable)
+          .where(eq(commentsTable.id, targetId))
+          .limit(1);
+        newScore = row?.score ?? 0;
+      }
+    }
+
+    return { newScore, effectiveValue };
+  });
 
   res.json({ score: newScore, userVote: effectiveValue || null });
 }

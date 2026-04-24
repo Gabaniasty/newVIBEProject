@@ -51,6 +51,18 @@ function CommentBox({
       setReplyBody("");
       setReplying(false);
       queryClient.invalidateQueries({ queryKey });
+      queryClient.setQueriesData<{ threads: ThreadSummary[]; page: number; limit: number }>(
+        { queryKey: ["threads"] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            threads: old.threads.map((t) =>
+              t.id === threadId ? { ...t, commentCount: (t.commentCount ?? 0) + 1 } : t,
+            ),
+          };
+        },
+      );
     },
   });
 
@@ -223,6 +235,18 @@ export default function ThreadDetailPage() {
     onSuccess: () => {
       setCommentBody("");
       queryClient.invalidateQueries({ queryKey });
+      queryClient.setQueriesData<{ threads: ThreadSummary[]; page: number; limit: number }>(
+        { queryKey: ["threads"] },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            threads: old.threads.map((t) =>
+              t.id === threadId ? { ...t, commentCount: (t.commentCount ?? 0) + 1 } : t,
+            ),
+          };
+        },
+      );
     },
   });
 
