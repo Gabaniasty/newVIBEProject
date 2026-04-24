@@ -53,10 +53,19 @@ function threadSelect() {
   };
 }
 
+const getThreadsQuerySchema = z.object({
+  sort: z.enum(["hot", "new", "top"]).default("hot"),
+  category: z.enum(CATEGORIES).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+});
+
 router.get("/threads", requireAuth, async (req, res) => {
-  const sort = (req.query.sort as string) ?? "hot";
-  const category = req.query.category as string | undefined;
-  const page = Math.max(1, parseInt(req.query.page as string) || 1);
+  const parsed = getThreadsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid query params", details: parsed.error.flatten() });
+    return;
+  }
+  const { sort, category, page } = parsed.data;
   const limit = 20;
   const offset = (page - 1) * limit;
   const userId = req.user!.id;
