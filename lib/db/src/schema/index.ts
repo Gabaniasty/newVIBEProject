@@ -20,6 +20,7 @@ export const usersTable = pgTable("users", {
   neonColor: text("neon_color").notNull().default("#ff2fa6"),
   xp: integer("xp").notNull().default(0),
   level: integer("level").notNull().default(1),
+  coinBalance: integer("coin_balance").notNull().default(0),
   reputation: integer("reputation").notNull().default(0),
   influence: integer("influence").notNull().default(0),
   credibility: integer("credibility").notNull().default(0),
