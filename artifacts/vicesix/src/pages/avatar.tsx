@@ -68,6 +68,126 @@ const NEON_COLORS = [
   { id: "n6", color: "#6c4bd4", name: "Ultraviolet" },
 ];
 
+const BODY_ART: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
+  b1: BodySlim, b2: BodyAthletic, b3: BodyAverage, b4: BodyBulky, b5: BodyHeavy,
+};
+const OUTFIT_ART: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
+  o1: OutfitTrack, o2: OutfitStreet, o3: OutfitCasual, o4: OutfitSuit, o5: OutfitTactical,
+};
+const ACC_ART: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {
+  a1: AccShades, a2: AccChain, a3: AccHat, a4: AccWatch, a5: AccBackpack,
+};
+
+const BODY_LABELS: Record<string, string> = {
+  b1: "Slim", b2: "Athletic", b3: "Average", b4: "Bulky", b5: "Heavy",
+};
+const OUTFIT_LABELS: Record<string, string> = {
+  o1: "Vice Track", o2: "Street", o3: "Casual", o4: "Suit", o5: "Tactical",
+};
+const ACC_LABELS: Record<string, string> = {
+  a1: "Shades", a2: "Chain", a3: "Hat", a4: "Watch", a5: "Backpack",
+};
+
+function AvatarStage({
+  bodyId,
+  outfitId,
+  accessoryId,
+  accent,
+}: {
+  bodyId: string;
+  outfitId: string;
+  accessoryId: string;
+  accent: string;
+}) {
+  const Body = BODY_ART[bodyId];
+  const Outfit = OUTFIT_ART[outfitId];
+  const Accessory = ACC_ART[accessoryId];
+
+  return (
+    <div className="absolute inset-0 z-10 flex items-center justify-center pl-[420px] pr-[340px] pointer-events-none">
+      <div className="relative flex flex-col items-center">
+        {/* Pedestal glow */}
+        <div
+          className="absolute -bottom-6 w-[360px] h-[80px] rounded-[50%] blur-2xl opacity-70"
+          style={{ background: `radial-gradient(closest-side, ${accent}cc, transparent)` }}
+        />
+        <div
+          className="absolute inset-0 -m-10 rounded-[40px] opacity-40 blur-3xl"
+          style={{ background: `radial-gradient(closest-side, ${accent}66, transparent)` }}
+        />
+
+        {/* Composite character */}
+        <div className="relative" style={{ color: "#fff" }}>
+          {/* Body silhouette */}
+          <div
+            className="relative"
+            style={{ filter: `drop-shadow(0 0 18px ${accent}aa)` }}
+          >
+            <Body className="w-[420px] h-[420px]" />
+          </div>
+
+          {/* Outfit overlaid on torso */}
+          <div
+            className="absolute"
+            style={{
+              left: "50%",
+              top: "32%",
+              transform: "translate(-50%, 0)",
+              width: "200px",
+              height: "200px",
+              color: accent,
+              filter: `drop-shadow(0 0 14px ${accent}cc)`,
+            }}
+          >
+            <Outfit className="w-full h-full" />
+          </div>
+
+          {/* Accessory positioned per type */}
+          <div
+            className="absolute"
+            style={{
+              ...accessoryPlacement(accessoryId),
+              color: "#fff",
+              filter: `drop-shadow(0 0 10px ${accent}cc)`,
+            }}
+          >
+            <Accessory className="w-full h-full" />
+          </div>
+        </div>
+
+        {/* Caption */}
+        <div className="mt-10 text-center pointer-events-auto">
+          <div className="text-[10px] tracking-[0.3em] text-white/45 mb-1.5">
+            CURRENT BUILD
+          </div>
+          <div className="text-[13px] tracking-[0.18em] font-semibold text-white/85">
+            {BODY_LABELS[bodyId]} ·{" "}
+            <span style={{ color: accent }}>{OUTFIT_LABELS[outfitId]}</span> ·{" "}
+            {ACC_LABELS[accessoryId]}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function accessoryPlacement(id: string): React.CSSProperties {
+  switch (id) {
+    case "a1": // shades on face
+      return { left: "50%", top: "11%", transform: "translate(-50%, 0)", width: 110, height: 110 };
+    case "a2": // chain on neck
+      return { left: "50%", top: "22%", transform: "translate(-50%, 0)", width: 130, height: 130 };
+    case "a3": // hat on head
+      return { left: "50%", top: "-2%", transform: "translate(-50%, 0)", width: 150, height: 150 };
+    case "a4": // watch on side
+      return { left: "70%", top: "55%", width: 80, height: 80 };
+    case "a5": // backpack behind
+      return { left: "65%", top: "30%", width: 130, height: 130, opacity: 0.85 };
+    default:
+      return {};
+  }
+}
+
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="text-[11px] tracking-[0.18em] font-semibold text-white/55 mb-3">
@@ -167,23 +287,31 @@ export default function AvatarPage() {
         } as React.CSSProperties
       }
     >
-      {/* Background image */}
+      {/* Background image (blurred environment) */}
       <img
         src={heroImg}
-        alt="Vice City avatar"
-        className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none"
+        alt=""
+        aria-hidden
+        className="absolute inset-0 w-full h-full object-cover select-none pointer-events-none scale-110 blur-2xl opacity-55"
         draggable={false}
       />
       {/* Vignettes & color wash */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/30 to-black/0 pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-l from-black/80 via-black/10 to-transparent pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/70 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/55 to-black/40 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-l from-black/85 via-black/30 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/80 pointer-events-none" />
       <div
-        className="absolute inset-0 pointer-events-none mix-blend-overlay opacity-60"
+        className="absolute inset-0 pointer-events-none mix-blend-overlay opacity-70"
         style={{
-          background:
-            "radial-gradient(60% 70% at 30% 50%, rgba(255,47,166,0.18), transparent 60%), radial-gradient(50% 60% at 80% 60%, rgba(255,90,40,0.18), transparent 60%)",
+          background: `radial-gradient(55% 70% at 55% 55%, ${accentColor}33, transparent 60%), radial-gradient(50% 60% at 80% 70%, rgba(255,90,40,0.22), transparent 60%)`,
         }}
+      />
+
+      {/* Center avatar stage */}
+      <AvatarStage
+        bodyId={body}
+        outfitId={outfit}
+        accessoryId={accessory}
+        accent={accentColor}
       />
 
       {/* Top bar */}
