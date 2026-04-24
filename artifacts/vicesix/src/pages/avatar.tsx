@@ -186,10 +186,11 @@ export default function AvatarPage() {
     return () => clearInterval(t);
   }, []);
 
-  const { data: meData } = useQuery({
+  const { data: liveUser } = useQuery({
     queryKey: ["me"],
-    queryFn: api.getMe,
+    queryFn: () => api.getMe().then((r) => r.user),
     refetchInterval: 30000,
+    staleTime: 0,
     enabled: !!user,
   });
 
@@ -200,7 +201,6 @@ export default function AvatarPage() {
     enabled: !!user,
   });
 
-  const liveUser = meData?.user ?? user;
   const activeBoosts = boostsData?.boosts ?? [];
 
   const accentColor = useMemo(
@@ -220,7 +220,7 @@ export default function AvatarPage() {
   const { mutate: saveCharacter, isPending: isSaving } = useMutation({
     mutationFn: () => api.saveCharacter({ gender, neonColor: accentColor }),
     onSuccess: ({ user: updated }) => {
-      queryClient.setQueryData(["me"], { user: updated });
+      queryClient.setQueryData(["me"], updated);
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 1400);
     },

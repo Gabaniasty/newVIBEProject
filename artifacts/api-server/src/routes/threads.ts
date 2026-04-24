@@ -205,7 +205,7 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
 
   const result = await db.transaction(async (tx) => {
     const [thread] = await tx
-      .select({ id: threadsTable.id })
+      .select({ id: threadsTable.id, score: threadsTable.score })
       .from(threadsTable)
       .where(eq(threadsTable.id, threadId))
       .limit(1);
@@ -234,7 +234,7 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
       .set({ commentCount: sql`${threadsTable.commentCount} + 1` })
       .where(eq(threadsTable.id, threadId));
 
-    return { comment } as const;
+    return { comment, threadScore: thread.score } as const;
   });
 
   if ("error" in result) {
@@ -242,7 +242,7 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
     return;
   }
 
-  await awardXp({ userId, baseAmount: 8, eventType: "comment", targetId: result.comment.id, gender });
+  await awardXp({ userId, baseAmount: 8, eventType: "comment", targetId: result.comment.id, gender, threadScore: result.threadScore });
 
   res.status(201).json({
     comment: { ...result.comment, authorUsername: req.user!.username, userVote: null, replies: [] },

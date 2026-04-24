@@ -78,14 +78,13 @@ export default function Sidebar() {
   const { user, logout } = useAuth();
   const [location] = useLocation();
 
-  const { data: meData } = useQuery({
+  const { data: liveUser } = useQuery({
     queryKey: ["me"],
-    queryFn: api.getMe,
+    queryFn: () => api.getMe().then((r) => r.user),
     refetchInterval: 30000,
+    staleTime: 0,
     enabled: !!user,
   });
-
-  const liveUser = meData?.user ?? user;
 
   const level = liveUser?.level ?? 1;
   const xp = liveUser?.xp ?? 0;

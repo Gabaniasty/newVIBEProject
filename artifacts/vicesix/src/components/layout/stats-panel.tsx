@@ -112,14 +112,13 @@ export default function StatsPanel() {
   const [levelUpFlash, setLevelUpFlash] = useState(false);
   const prevLevel = user?.level ?? 1;
 
-  const { data: meData } = useQuery({
+  const { data: liveUser } = useQuery({
     queryKey: ["me"],
-    queryFn: api.getMe,
+    queryFn: () => api.getMe().then((r) => r.user),
     refetchInterval: 30000,
+    staleTime: 0,
     enabled: !!user,
   });
-
-  const liveUser = meData?.user ?? user;
 
   useEffect(() => {
     if (liveUser && liveUser.level > prevLevel) {
