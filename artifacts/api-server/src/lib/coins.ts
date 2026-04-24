@@ -1,17 +1,7 @@
 import { db, usersTable, coinTransactionsTable } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 
-type CoinReason =
-  | "post"
-  | "comment"
-  | "upvote_received"
-  | "daily_login"
-  | "mission_daily"
-  | "mission_weekly"
-  | "event_reward"
-  | "purchase";
-
-const COIN_AMOUNTS: Record<CoinReason, number> = {
+const COIN_AMOUNTS: Record<string, number> = {
   post: 5,
   comment: 2,
   upvote_received: 1,
@@ -24,10 +14,10 @@ const COIN_AMOUNTS: Record<CoinReason, number> = {
 
 export async function awardCoins(
   userId: string,
-  reason: CoinReason,
+  reason: string,
   override?: number,
 ): Promise<number> {
-  const amount = override !== undefined ? override : COIN_AMOUNTS[reason];
+  const amount = override !== undefined ? override : (COIN_AMOUNTS[reason] ?? 0);
   if (amount === 0) return 0;
 
   await db.transaction(async (tx) => {
@@ -46,28 +36,19 @@ export async function spendCoins(
   amount: number,
   reason: string,
 ): Promise<boolean> {
-  let success = false;
-  await db.transaction(async (tx) => {
-    const [user] = await tx
-      .select({ coinBalance: usersTable.coinBalance })
-      .from(usersTable)
-      .where(eq(usersTable.id, userId))
-      .limit(1);
+  const updated = await db
+    .update(usersTable)
+    .set({ coinBalance: sql`${usersTable.coinBalance} - ${amount}` })
+    .where(and(eq(usersTable.id, userId), gte(usersTable.coinBalance, amount)))
+    .returning({ id: usersTable.id });
 
-    if (!user || user.coinBalance < amount) return;
+  if (updated.length === 0) return false;
 
-    await tx
-      .update(usersTable)
-      .set({ coinBalance: sql`${usersTable.coinBalance} - ${amount}` })
-      .where(eq(usersTable.id, userId));
-
-    await tx.insert(coinTransactionsTable).values({
-      userId,
-      amount: -amount,
-      reason,
-    });
-
-    success = true;
+  await db.insert(coinTransactionsTable).values({
+    userId,
+    amount: -amount,
+    reason,
   });
-  return success;
+
+  return true;
 }

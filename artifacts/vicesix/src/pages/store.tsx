@@ -30,17 +30,20 @@ function ItemCard({ item, coinBalance }: { item: StoreItem; coinBalance: number 
   const queryClient = useQueryClient();
   const [justBought, setJustBought] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   const mutation = useMutation({
     mutationFn: () => api.purchaseItem(item.id),
-    onSuccess: (data) => {
+    onSuccess: () => {
       setJustBought(true);
+      setConfirming(false);
       setError(null);
       queryClient.invalidateQueries({ queryKey: ["storeItems"] });
       queryClient.invalidateQueries({ queryKey: ["me"] });
       setTimeout(() => setJustBought(false), 3000);
     },
     onError: (err: Error & { data?: { error?: string } }) => {
+      setConfirming(false);
       setError(err.data?.error ?? err.message);
       setTimeout(() => setError(null), 4000);
     },
@@ -98,33 +101,57 @@ function ItemCard({ item, coinBalance }: { item: StoreItem; coinBalance: number 
         </div>
       )}
 
-      <button
-        type="button"
-        disabled={isOwned || !canAfford || mutation.isPending}
-        onClick={() => mutation.mutate()}
-        className="mt-auto w-full py-2 rounded-lg text-[12px] font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-        style={
-          isOwned
-            ? { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.4)" }
-            : justBought
-              ? { background: `${accentColor}22`, color: accentColor }
-              : canAfford
-                ? { background: "linear-gradient(90deg,#ff2fa6,#ff7a3d)", color: "white" }
-                : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.3)" }
-        }
-      >
-        {mutation.isPending ? (
-          <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Purchasing…</>
-        ) : justBought ? (
-          <><CheckCircle className="w-3.5 h-3.5" /> Purchased!</>
-        ) : isOwned ? (
-          <><CheckCircle className="w-3.5 h-3.5" /> Owned</>
-        ) : !canAfford ? (
-          "Not enough coins"
-        ) : (
-          <>Buy for ◈ {item.cost.toLocaleString()}</>
-        )}
-      </button>
+      {confirming ? (
+        <div className="mt-auto flex gap-2">
+          <button
+            type="button"
+            onClick={() => mutation.mutate()}
+            disabled={mutation.isPending}
+            className="flex-1 py-2 rounded-lg text-[12px] font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 disabled:opacity-60"
+            style={{ background: "linear-gradient(90deg,#ff2fa6,#ff7a3d)", color: "white" }}
+          >
+            {mutation.isPending ? (
+              <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Buying…</>
+            ) : (
+              <>Confirm ◈ {item.cost.toLocaleString()}</>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            className="px-3 py-2 rounded-lg text-[12px] font-semibold transition-all"
+            style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.5)" }}
+          >
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={isOwned || !canAfford || mutation.isPending}
+          onClick={() => setConfirming(true)}
+          className="mt-auto w-full py-2 rounded-lg text-[12px] font-bold tracking-wide transition-all flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+          style={
+            isOwned
+              ? { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.4)" }
+              : justBought
+                ? { background: `${accentColor}22`, color: accentColor }
+                : canAfford
+                  ? { background: "linear-gradient(90deg,#ff2fa6,#ff7a3d)", color: "white" }
+                  : { background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.3)" }
+          }
+        >
+          {justBought ? (
+            <><CheckCircle className="w-3.5 h-3.5" /> Purchased!</>
+          ) : isOwned ? (
+            <><CheckCircle className="w-3.5 h-3.5" /> Owned</>
+          ) : !canAfford ? (
+            "Not enough coins"
+          ) : (
+            <>Buy for ◈ {item.cost.toLocaleString()}</>
+          )}
+        </button>
+      )}
     </div>
   );
 }

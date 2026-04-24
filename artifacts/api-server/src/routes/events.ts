@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, eventsTable, eventParticipantsTable, usersTable } from "@workspace/db";
+import { db, eventsTable, eventParticipantsTable, usersTable, coinTransactionsTable } from "@workspace/db";
 import { eq, and, lte, gte, lt, isNull } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardCoins } from "../lib/coins.js";
@@ -148,10 +148,26 @@ export async function distributeEndedEvents(): Promise<void> {
       .from(eventParticipantsTable)
       .where(eq(eventParticipantsTable.eventId, event.id));
 
+    const rewardReasonKey = `event_reward:${event.id}`;
+
     for (const { userId } of participants) {
       if (event.coinReward > 0) {
-        await awardCoins(userId, "event_reward", event.coinReward);
+        const [alreadyRewarded] = await db
+          .select({ id: coinTransactionsTable.id })
+          .from(coinTransactionsTable)
+          .where(
+            and(
+              eq(coinTransactionsTable.userId, userId),
+              eq(coinTransactionsTable.reason, rewardReasonKey),
+            ),
+          )
+          .limit(1);
+
+        if (!alreadyRewarded) {
+          await awardCoins(userId, rewardReasonKey, event.coinReward);
+        }
       }
+
       if (event.type === "countdown") {
         await db
           .update(usersTable)
