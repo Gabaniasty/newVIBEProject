@@ -203,60 +203,57 @@ router.post("/threads/:id/comments", requireAuth, async (req, res) => {
     return;
   }
 
-  const [thread] = await db
-    .select({ id: threadsTable.id })
-    .from(threadsTable)
-    .where(eq(threadsTable.id, threadId))
-    .limit(1);
-
-  if (!thread) {
-    res.status(404).json({ error: "Thread not found" });
-    return;
-  }
-
   const { body, parentId } = parsed.data;
   const userId = req.user!.id;
 
-  if (parentId) {
-    const [parent] = await db
-      .select({ id: commentsTable.id, threadId: commentsTable.threadId, parentId: commentsTable.parentId })
-      .from(commentsTable)
-      .where(eq(commentsTable.id, parentId))
+  const result = await db.transaction(async (tx) => {
+    const [thread] = await tx
+      .select({ id: threadsTable.id })
+      .from(threadsTable)
+      .where(eq(threadsTable.id, threadId))
       .limit(1);
 
-    if (!parent) {
-      res.status(404).json({ error: "Parent comment not found" });
-      return;
-    }
-    if (parent.threadId !== threadId) {
-      res.status(400).json({ error: "Parent comment does not belong to this thread" });
-      return;
-    }
-    if (parent.parentId !== null) {
-      res.status(400).json({ error: "Replies can only be made on top-level comments" });
-      return;
-    }
-  }
+    if (!thread) return { error: "Thread not found", status: 404 } as const;
 
-  const [comment] = await db
-    .insert(commentsTable)
-    .values({ threadId, parentId: parentId ?? null, authorId: userId, body })
-    .returning();
+    if (parentId) {
+      const [parent] = await tx
+        .select({ id: commentsTable.id, threadId: commentsTable.threadId, parentId: commentsTable.parentId })
+        .from(commentsTable)
+        .where(eq(commentsTable.id, parentId))
+        .limit(1);
 
-  await db
-    .update(threadsTable)
-    .set({ commentCount: sql`${threadsTable.commentCount} + 1` })
-    .where(eq(threadsTable.id, threadId));
+      if (!parent) return { error: "Parent comment not found", status: 404 } as const;
+      if (parent.threadId !== threadId) return { error: "Parent comment does not belong to this thread", status: 400 } as const;
+      if (parent.parentId !== null) return { error: "Replies can only be made on top-level comments", status: 400 } as const;
+    }
 
-  await db.insert(xpEventsTable).values({
-    userId,
-    type: "comment_created",
-    targetId: comment.id,
-    amount: 20,
+    const [comment] = await tx
+      .insert(commentsTable)
+      .values({ threadId, parentId: parentId ?? null, authorId: userId, body })
+      .returning();
+
+    await tx
+      .update(threadsTable)
+      .set({ commentCount: sql`${threadsTable.commentCount} + 1` })
+      .where(eq(threadsTable.id, threadId));
+
+    await tx.insert(xpEventsTable).values({
+      userId,
+      type: "comment_created",
+      targetId: comment.id,
+      amount: 20,
+    });
+
+    return { comment } as const;
   });
 
+  if ("error" in result) {
+    res.status(result.status as number).json({ error: result.error });
+    return;
+  }
+
   res.status(201).json({
-    comment: { ...comment, authorUsername: req.user!.username, userVote: null, replies: [] },
+    comment: { ...result.comment, authorUsername: req.user!.username, userVote: null, replies: [] },
   });
 });
 
