@@ -3,6 +3,7 @@ import { db, missionsTable, userMissionsTable, usersTable } from "@workspace/db"
 import { eq, and, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth.js";
 import { awardXp } from "../lib/xp.js";
+import { awardCoins } from "../lib/coins.js";
 
 const router = Router();
 
@@ -158,7 +159,10 @@ router.post("/me/missions/:id/claim", requireAuth, async (req, res) => {
     gender: user.gender,
   });
 
-  res.json({ success: true, xpAwarded: mission.xpReward });
+  const coinReward = mission.type === "weekly" ? 50 : 15;
+  await awardCoins(userId, mission.type === "weekly" ? "mission_weekly" : "mission_daily");
+
+  res.json({ success: true, xpAwarded: mission.xpReward, coinsAwarded: coinReward });
 });
 
 export default router;

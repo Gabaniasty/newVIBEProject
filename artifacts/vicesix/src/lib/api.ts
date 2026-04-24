@@ -5,6 +5,7 @@ export type PublicUser = {
   neonColor: string;
   xp: number;
   level: number;
+  coinBalance: number;
   reputation: number;
   influence: number;
   credibility: number;
@@ -16,6 +17,32 @@ export type PublicUser = {
   weeklyXp: number;
   weeklyXpReset: string | null;
   createdAt: string;
+};
+
+export type StoreItem = {
+  id: string;
+  type: "boost" | "cosmetic" | "badge";
+  name: string;
+  description: string;
+  cost: number;
+  metadata: Record<string, string>;
+  active: boolean;
+  owned: boolean;
+};
+
+export type ViceEvent = {
+  id: string;
+  title: string;
+  type: "countdown" | "trailer" | "digest";
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  xpMultiplier: number;
+  coinReward: number;
+  active: boolean;
+  isActive: boolean;
+  isUpcoming: boolean;
+  participated: boolean;
 };
 
 export type ActiveBoost = {
@@ -275,5 +302,26 @@ export const api = {
     apiFetch<{ score: number; userVote: 1 | -1 | null }>(
       `/comments/${id}/vote`,
       { method: "POST", body: JSON.stringify({ value }) },
+    ),
+
+  getStoreItems: () =>
+    apiFetch<{ items: StoreItem[] }>("/store/items"),
+
+  purchaseItem: (itemId: string) =>
+    apiFetch<{ success: boolean; coinBalance: number; neonColor?: string }>(
+      `/store/purchase/${itemId}`,
+      { method: "POST" },
+    ),
+
+  getEvents: () =>
+    apiFetch<{ events: ViceEvent[] }>("/events"),
+
+  getEvent: (id: string) =>
+    apiFetch<{ event: ViceEvent }>(`/events/${id}`),
+
+  participateEvent: (id: string) =>
+    apiFetch<{ success: boolean; participated: boolean }>(
+      `/events/${id}/participate`,
+      { method: "POST" },
     ),
 };

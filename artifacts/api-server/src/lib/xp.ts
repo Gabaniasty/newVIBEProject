@@ -7,8 +7,11 @@ import {
   crewsTable,
   userMissionsTable,
   missionsTable,
+  eventsTable,
+  eventParticipantsTable,
 } from "@workspace/db";
-import { eq, and, gt, gte, sql, count } from "drizzle-orm";
+import { eq, and, gt, gte, lte, sql, count } from "drizzle-orm";
+import { awardCoins } from "./coins.js";
 
 export const BOOST_TYPES = {
   night_owl: {
@@ -271,6 +274,30 @@ async function incrementMissionProgress(
   }
 }
 
+async function getActiveEventMultiplier(userId: string, eventType: EventType): Promise<{ multiplier: number; eventId: string | null }> {
+  if (eventType !== "thread" && eventType !== "comment") return { multiplier: 1.0, eventId: null };
+  const now = new Date();
+  const activeEvents = await db
+    .select()
+    .from(eventsTable)
+    .where(
+      and(
+        eq(eventsTable.active, true),
+        lte(eventsTable.startsAt, now),
+        gte(eventsTable.endsAt, now),
+      ),
+    );
+  let best = 1.0;
+  let bestId: string | null = null;
+  for (const ev of activeEvents) {
+    if (ev.xpMultiplier > best) {
+      best = ev.xpMultiplier;
+      bestId = ev.id;
+    }
+  }
+  return { multiplier: best, eventId: bestId };
+}
+
 export async function awardXp(opts: {
   userId: string;
   baseAmount: number;
@@ -312,6 +339,17 @@ export async function awardXp(opts: {
     recentThreadCount,
   });
   amount = Math.round(amount * mult);
+
+  const { multiplier: eventMult, eventId } = await getActiveEventMultiplier(userId, eventType);
+  if (eventMult > 1.0) {
+    amount = Math.round(amount * eventMult);
+    if (eventId) {
+      await db
+        .insert(eventParticipantsTable)
+        .values({ userId, eventId })
+        .onConflictDoNothing();
+    }
+  }
 
   await db.insert(xpEventsTable).values({ userId, type: eventType, targetId, amount });
 
@@ -377,6 +415,13 @@ export async function awardXp(opts: {
 
   await awardCrewXp(userId, amount);
   await incrementMissionProgress(userId, eventType, newWeeklyXp, threadScore);
+
+  const coinReason =
+    eventType === "thread" ? "post" as const :
+    eventType === "comment" ? "comment" as const :
+    eventType === "vote" ? "upvote_received" as const :
+    "daily_login" as const;
+  await awardCoins(userId, coinReason);
 }
 
 export async function resetWeeklyXpForAllUsers(): Promise<void> {
@@ -477,6 +522,7 @@ export const PUBLIC_USER_FIELDS = {
   neonColor: usersTable.neonColor,
   xp: usersTable.xp,
   level: usersTable.level,
+  coinBalance: usersTable.coinBalance,
   reputation: usersTable.reputation,
   influence: usersTable.influence,
   credibility: usersTable.credibility,

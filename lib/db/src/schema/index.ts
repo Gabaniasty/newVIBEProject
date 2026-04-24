@@ -155,6 +155,63 @@ export const userMissionsTable = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.missionId] })],
 );
 
+export const coinTransactionsTable = pgTable("coin_transactions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => usersTable.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  reason: text("reason").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const storeItemsTable = pgTable("store_items", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  type: text("type").notNull().$type<"boost" | "cosmetic" | "badge">(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  cost: integer("cost").notNull(),
+  metadata: text("metadata").notNull().default("{}"),
+  active: boolean("active").notNull().default(true),
+});
+
+export const purchasesTable = pgTable("purchases", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => usersTable.id, { onDelete: "cascade" }),
+  itemId: uuid("item_id")
+    .notNull()
+    .references(() => storeItemsTable.id, { onDelete: "cascade" }),
+  purchasedAt: timestamp("purchased_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const eventsTable = pgTable("events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  title: text("title").notNull(),
+  type: text("type").notNull().$type<"countdown" | "trailer" | "digest">(),
+  description: text("description").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+  xpMultiplier: real("xp_multiplier").notNull().default(1.0),
+  coinReward: integer("coin_reward").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+});
+
+export const eventParticipantsTable = pgTable(
+  "event_participants",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => usersTable.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => eventsTable.id, { onDelete: "cascade" }),
+    participatedAt: timestamp("participated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.eventId] })],
+);
+
 export const insertUserSchema = createInsertSchema(usersTable).omit({
   id: true,
   createdAt: true,
@@ -172,5 +229,10 @@ export type Crew = typeof crewsTable.$inferSelect;
 export type CrewMember = typeof crewMembersTable.$inferSelect;
 export type Mission = typeof missionsTable.$inferSelect;
 export type UserMission = typeof userMissionsTable.$inferSelect;
+export type CoinTransaction = typeof coinTransactionsTable.$inferSelect;
+export type StoreItem = typeof storeItemsTable.$inferSelect;
+export type Purchase = typeof purchasesTable.$inferSelect;
+export type Event = typeof eventsTable.$inferSelect;
+export type EventParticipant = typeof eventParticipantsTable.$inferSelect;
 
 export type PublicUser = Omit<User, "passwordHash">;

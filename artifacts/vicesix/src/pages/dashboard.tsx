@@ -1,11 +1,47 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Flame, Clock, TrendingUp, Filter } from "lucide-react";
+import { Plus, Flame, Clock, TrendingUp, Filter, ChevronRight } from "lucide-react";
+import { Link } from "wouter";
 import DashboardLayout from "@/components/layout/dashboard-layout";
 import ThreadCard from "@/components/forum/thread-card";
 import CreateThreadModal from "@/components/forum/create-thread-modal";
-import { api } from "@/lib/api";
+import { api, type ViceEvent } from "@/lib/api";
 import { CATEGORIES, CATEGORY_COLORS, type Category } from "@/lib/utils";
+import { useAuth } from "@/contexts/auth-context";
+
+const EVENT_ACCENT: Record<string, string> = {
+  countdown: "#ff2fa6",
+  trailer: "#00e5ff",
+  digest: "#e7c64a",
+};
+
+function EventBanner({ event }: { event: ViceEvent }) {
+  const accent = EVENT_ACCENT[event.type] ?? "#ff2fa6";
+  return (
+    <Link href="/events">
+      <div
+        className="rounded-xl border px-4 py-3 mb-4 flex items-center gap-3 cursor-pointer transition-all hover:opacity-90"
+        style={{ background: `${accent}0d`, borderColor: `${accent}30` }}
+      >
+        <span className="flex items-center gap-1 text-[9px] font-bold tracking-wider shrink-0 px-2 py-1 rounded"
+          style={{ background: `${accent}20`, color: accent }}>
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: accent }} />
+          LIVE
+        </span>
+        <div className="flex-1 min-w-0">
+          <p className="text-[12px] font-bold text-white truncate">{event.title}</p>
+          {event.xpMultiplier > 1 && (
+            <p className="text-[11px] text-white/45">{event.xpMultiplier}× XP active for all posts</p>
+          )}
+          {event.coinReward > 0 && event.xpMultiplier === 1 && (
+            <p className="text-[11px] text-white/45">◈ {event.coinReward} coins reward on participation</p>
+          )}
+        </div>
+        <ChevronRight className="w-4 h-4 shrink-0" style={{ color: accent }} />
+      </div>
+    </Link>
+  );
+}
 
 type Sort = "hot" | "new" | "top";
 
@@ -16,6 +52,7 @@ const SORT_OPTIONS: { id: Sort; label: string; icon: React.ComponentType<React.S
 ];
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [sort, setSort] = useState<Sort>("hot");
   const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [page, setPage] = useState(1);
@@ -35,11 +72,23 @@ export default function DashboardPage() {
     staleTime: 0,
   });
 
+  const { data: eventsData } = useQuery({
+    queryKey: ["events"],
+    queryFn: api.getEvents,
+    staleTime: 60000,
+    enabled: !!user,
+  });
+
+  const activeEvents = eventsData?.events.filter((e) => e.isActive) ?? [];
   const threads = data?.threads ?? [];
 
   return (
     <DashboardLayout>
       <div className="max-w-[720px] mx-auto px-6 py-6">
+        {activeEvents.slice(0, 2).map((ev) => (
+          <EventBanner key={ev.id} event={ev} />
+        ))}
+
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-1 bg-white/4 border border-white/8 rounded-lg p-1">
             {SORT_OPTIONS.map(({ id, label, icon: Icon }) => (

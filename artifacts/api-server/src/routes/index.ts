@@ -7,6 +7,8 @@ import boostsRouter from "./boosts.js";
 import crewsRouter from "./crews.js";
 import missionsRouter from "./missions.js";
 import leaderboardRouter from "./leaderboard.js";
+import storeRouter from "./store.js";
+import eventsRouter from "./events.js";
 
 const router: IRouter = Router();
 
@@ -18,5 +20,7 @@ router.use(boostsRouter);
 router.use(crewsRouter);
 router.use(missionsRouter);
 router.use(leaderboardRouter);
+router.use(storeRouter);
+router.use(eventsRouter);
 
 export default router;

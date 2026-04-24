@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { seedMissions } from "./lib/seedMissions.js";
+import { seedStore, seedEvents } from "./lib/seedStore.js";
 import { resetWeeklyXpForAllUsers } from "./lib/xp.js";
 
 const rawPort = process.env["PORT"];
@@ -18,6 +19,8 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 seedMissions().catch((err) => logger.error({ err }, "Failed to seed missions"));
+seedStore().catch((err) => logger.error({ err }, "Failed to seed store items"));
+seedEvents().catch((err) => logger.error({ err }, "Failed to seed events"));
 resetWeeklyXpForAllUsers().catch((err) => logger.error({ err }, "Failed to reset weekly XP"));
 
 setInterval(

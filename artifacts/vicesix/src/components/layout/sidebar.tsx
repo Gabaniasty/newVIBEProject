@@ -1,5 +1,5 @@
 import { useLocation, Link } from "wouter";
-import { Flame, Users, Trophy, User, Zap, Target } from "lucide-react";
+import { Flame, Users, Trophy, User, Zap, Target, ShoppingBag, Calendar } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -15,6 +15,8 @@ const NAV: NavItem[] = [
   { label: "Feed", icon: Flame, href: "/dashboard" },
   { label: "Crews", icon: Users, href: "/crews" },
   { label: "Missions", icon: Target, href: "/missions" },
+  { label: "Events", icon: Calendar, href: "/events" },
+  { label: "Store", icon: ShoppingBag, href: "/store" },
   { label: "Leaderboard", icon: Trophy, href: "/leaderboard" },
   { label: "Profile", icon: User, href: "/avatar" },
 ];
@@ -171,6 +173,16 @@ export default function Sidebar() {
             <p className="text-[10px] text-white/30 mt-1 text-right">
               {xp.toLocaleString()} XP
             </p>
+          </div>
+
+          <div className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-white/4 border border-white/6">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[#e7c64a] text-[13px]">◈</span>
+              <span className="text-[11px] text-white/45 font-medium">Vice Coins</span>
+            </div>
+            <span className="text-[12px] font-bold text-white">
+              {(liveUser.coinBalance ?? 0).toLocaleString()}
+            </span>
           </div>
 
           <button
