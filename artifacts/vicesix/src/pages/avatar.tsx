@@ -10,8 +10,11 @@ import {
   Sparkles,
   Flame,
 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import heroImg from "@assets/ChatGPT_Image_Apr_23,_2026,_11_40_33_PM_1776989655009.png";
 import Avatar3D from "@/components/avatar3d";
+import { useAuth } from "@/contexts/auth-context";
+import { api } from "@/lib/api";
 
 type Gender = "male" | "female";
 
@@ -265,10 +268,23 @@ function fmtCountdown(totalSec: number) {
 }
 
 export default function AvatarPage() {
-  const [gender, setGender] = useState<Gender>("male");
-  const [neon, setNeon] = useState("n1");
+  const { user, logout } = useAuth();
+  const queryClient = useQueryClient();
+
+  const [gender, setGender] = useState<Gender>((user?.gender as Gender) ?? "male");
+  const [neon, setNeon] = useState(
+    () => NEON_COLORS.find((c) => c.color === user?.neonColor)?.id ?? "n1"
+  );
   const [savedFlash, setSavedFlash] = useState(false);
   const [seconds, setSeconds] = useState(12 * 3600 + 45 * 60 + 22);
+
+  useEffect(() => {
+    if (user) {
+      setGender((user.gender as Gender) ?? "male");
+      const found = NEON_COLORS.find((c) => c.color === user.neonColor);
+      if (found) setNeon(found.id);
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -284,14 +300,24 @@ export default function AvatarPage() {
 
   const profile = PROFILES[gender];
 
+  const { mutate: saveCharacter, isPending: isSaving } = useMutation({
+    mutationFn: () =>
+      api.saveCharacter({ gender, neonColor: accentColor }),
+    onSuccess: ({ user: updated }) => {
+      queryClient.setQueryData(["me"], updated);
+      setSavedFlash(true);
+      setTimeout(() => setSavedFlash(false), 1400);
+    },
+  });
+
   const handleSave = () => {
-    setSavedFlash(true);
-    setTimeout(() => setSavedFlash(false), 1400);
+    saveCharacter();
   };
 
   const handleReset = () => {
-    setGender("male");
-    setNeon("n1");
+    setGender((user?.gender as Gender) ?? "male");
+    const found = NEON_COLORS.find((c) => c.color === user?.neonColor);
+    setNeon(found?.id ?? "n1");
   };
 
   return (
@@ -328,6 +354,20 @@ export default function AvatarPage() {
             VICE<span className="text-vice-gradient">SIX</span>
           </span>
         </div>
+        {user && (
+          <div className="flex items-center gap-4">
+            <span className="text-[12px] tracking-[0.12em] text-white/55">
+              {user.username}
+            </span>
+            <button
+              type="button"
+              onClick={() => logout()}
+              className="text-[11px] tracking-[0.18em] font-semibold uppercase text-white/40 hover:text-white/70 transition"
+            >
+              Sign Out
+            </button>
+          </div>
+        )}
       </header>
 
       <aside className="absolute top-0 left-0 h-full z-20 w-[420px] max-w-[42vw] panel border-r border-white/5 px-8 pt-24 pb-6 flex flex-col">
@@ -392,10 +432,11 @@ export default function AvatarPage() {
           <button
             type="button"
             onClick={handleSave}
-            className="bg-vice-gradient text-white text-[12px] tracking-[0.18em] font-bold uppercase px-6 py-3 rounded-md hover:brightness-110 active:scale-[0.98] transition shadow-[0_8px_30px_rgba(255,47,166,0.35)] flex items-center gap-2"
+            disabled={isSaving}
+            className="bg-vice-gradient text-white text-[12px] tracking-[0.18em] font-bold uppercase px-6 py-3 rounded-md hover:brightness-110 active:scale-[0.98] transition shadow-[0_8px_30px_rgba(255,47,166,0.35)] flex items-center gap-2 disabled:opacity-60"
           >
             <Save className="w-4 h-4" />
-            {savedFlash ? "Saved" : "Save Avatar"}
+            {isSaving ? "Saving…" : savedFlash ? "Saved!" : "Save Avatar"}
           </button>
           <button
             type="button"

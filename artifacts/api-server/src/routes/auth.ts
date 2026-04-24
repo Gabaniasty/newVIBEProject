@@ -1,0 +1,121 @@
+import { Router } from "express";
+import bcrypt from "bcryptjs";
+import { randomUUID } from "node:crypto";
+import { db, usersTable, sessionsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+
+const router = Router();
+
+const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+
+function setSessionCookie(res: import("express").Response, token: string) {
+  res.cookie("vx_session", token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_DURATION_MS,
+  });
+}
+
+const signupSchema = z.object({
+  username: z.string().min(3).max(32).regex(/^[a-zA-Z0-9_]+$/),
+  password: z.string().min(6).max(128),
+  gender: z.enum(["male", "female"]).default("male"),
+  neonColor: z.string().default("#ff2fa6"),
+});
+
+const loginSchema = z.object({
+  username: z.string(),
+  password: z.string(),
+});
+
+router.post("/auth/signup", async (req, res) => {
+  const parsed = signupSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input", details: parsed.error.flatten() });
+    return;
+  }
+
+  const { username, password, gender, neonColor } = parsed.data;
+
+  const [existing] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(eq(usersTable.username, username.toLowerCase()))
+    .limit(1);
+
+  if (existing) {
+    res.status(409).json({ error: "Username already taken" });
+    return;
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const lowerUsername = username.toLowerCase();
+
+  const [user] = await db
+    .insert(usersTable)
+    .values({ username: lowerUsername, passwordHash, gender, neonColor })
+    .returning({
+      id: usersTable.id,
+      username: usersTable.username,
+      gender: usersTable.gender,
+      neonColor: usersTable.neonColor,
+      createdAt: usersTable.createdAt,
+    });
+
+  const token = randomUUID();
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+  await db.insert(sessionsTable).values({ id: token, userId: user.id, expiresAt });
+
+  setSessionCookie(res, token);
+  res.status(201).json({ user });
+});
+
+router.post("/auth/login", async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid input" });
+    return;
+  }
+
+  const { username, password } = parsed.data;
+
+  const [row] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.username, username.toLowerCase()))
+    .limit(1);
+
+  if (!row) {
+    res.status(401).json({ error: "Invalid username or password" });
+    return;
+  }
+
+  const valid = await bcrypt.compare(password, row.passwordHash);
+  if (!valid) {
+    res.status(401).json({ error: "Invalid username or password" });
+    return;
+  }
+
+  const token = randomUUID();
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+  await db.insert(sessionsTable).values({ id: token, userId: row.id, expiresAt });
+
+  setSessionCookie(res, token);
+
+  const { passwordHash: _ph, ...user } = row;
+  res.json({ user });
+});
+
+router.post("/auth/logout", async (req, res) => {
+  const token = req.cookies?.vx_session as string | undefined;
+  if (token) {
+    await db.delete(sessionsTable).where(eq(sessionsTable.id, token));
+    res.clearCookie("vx_session", { path: "/" });
+  }
+  res.json({ ok: true });
+});
+
+export default router;
