@@ -94,7 +94,7 @@ export default function Avatar3D({ accent }: { accent: string }) {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [0, 0.0, 4.5], fov: 35 }}
+      camera={{ position: [0, 0.0, 4.5], fov: 35, near: 0.05, far: 100 }}
       gl={{ antialias: true, alpha: true, premultipliedAlpha: false, logarithmicDepthBuffer: true }}
       onCreated={({ gl, scene }) => {
         scene.background = null;
@@ -124,8 +124,8 @@ export default function Avatar3D({ accent }: { accent: string }) {
         enablePan={false}
         enableZoom={true}
         zoomSpeed={0.8}
-        minDistance={1.8}
-        maxDistance={9}
+        minDistance={4.2}
+        maxDistance={8}
         minPolarAngle={Math.PI / 2.6}
         maxPolarAngle={Math.PI / 1.8}
         rotateSpeed={0.6}
